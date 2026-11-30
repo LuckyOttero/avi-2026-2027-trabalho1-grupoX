@@ -1,0 +1,23 @@
+{
+  "scene": "/home/lucky/SAVI_26-27/Trabalho1/simulator/scenes/level_3_rotated",
+  "num_boxes": 2,
+  "total_seconds": 0.03,
+  "stages": [
+    {
+      "name": "registration",
+      "ok": false,
+      "seconds": 0.0,
+      "error": "NotImplementedError: Parte 1 (registo) ainda não implementada"
+    },
+    {
+      "name": "segmentation",
+      "ok": false,
+      "seconds": 0.001,
+      "error": "NotImplementedError: Parte 2 (segmentação) ainda não implementada"
+    }
+  ],
+  "box_sources": [
+    "fallback",
+    "fallback"
+  ]
+}

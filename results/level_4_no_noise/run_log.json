@@ -1,0 +1,24 @@
+{
+  "scene": "/home/lucky/SAVI_26-27/Trabalho1/simulator/scenes/level_4_no_noise",
+  "num_boxes": 3,
+  "total_seconds": 0.02,
+  "stages": [
+    {
+      "name": "registration",
+      "ok": false,
+      "seconds": 0.0,
+      "error": "NotImplementedError: Parte 1 (registo) ainda não implementada"
+    },
+    {
+      "name": "segmentation",
+      "ok": false,
+      "seconds": 0.001,
+      "error": "NotImplementedError: Parte 2 (segmentação) ainda não implementada"
+    }
+  ],
+  "box_sources": [
+    "fallback",
+    "fallback",
+    "fallback"
+  ]
+}

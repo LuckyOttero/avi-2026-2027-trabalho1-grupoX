@@ -225,3 +225,9 @@ __marimo__/
 # Dados das cenas (pesados): só versionamos os configs e os result.json
 scenes/
 *.ply
+
+# --- SAVIBoxes ---
+# Os dados das cenas são grandes (~40 MB cada) e não vão para o repositório.
+# Os resultados (results/<cena>/result.json) VÃO, por isso results/ não é ignorado.
+scenes/
+*.ply
