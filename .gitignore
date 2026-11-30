@@ -221,3 +221,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Dados das cenas (pesados): só versionamos os configs e os result.json
+scenes/
+*.ply
