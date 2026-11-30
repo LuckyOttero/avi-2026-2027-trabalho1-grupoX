@@ -7,38 +7,38 @@
     },
     {
       "image": "001",
-      "translation_mm": 4.200433657953179,
+      "translation_mm": 4.200433657953589,
       "rotation_deg": 0.17708341249349843
     },
     {
       "image": "002",
-      "translation_mm": 10.448702631721547,
+      "translation_mm": 10.448702631722965,
       "rotation_deg": 0.16162385707570812
     },
     {
       "image": "003",
-      "translation_mm": 16.87421209520634,
-      "rotation_deg": 0.2594406623697501
+      "translation_mm": 16.874212095207877,
+      "rotation_deg": 0.2594406623613212
     },
     {
       "image": "004",
-      "translation_mm": 19.510432990733847,
-      "rotation_deg": 0.3559922611163529
+      "translation_mm": 19.51043299073482,
+      "rotation_deg": 0.3559922611102101
     },
     {
       "image": "005",
-      "translation_mm": 8.443328822374658,
-      "rotation_deg": 0.14277203862960894
+      "translation_mm": 8.443328822374557,
+      "rotation_deg": 0.14277203861429227
     },
     {
       "image": "006",
-      "translation_mm": 5.7603324594160465,
-      "rotation_deg": 0.09118533006624482
+      "translation_mm": 5.7603324594163805,
+      "rotation_deg": 0.09118533004226301
     },
     {
       "image": "007",
-      "translation_mm": 2.348420976924088,
-      "rotation_deg": 0.05819034275595487
+      "translation_mm": 2.348420976924971,
+      "rotation_deg": 0.058190342693321656
     }
   ],
   "boxes": [
@@ -87,10 +87,10 @@
     "num_estimated_boxes": 3,
     "num_matched": 3,
     "mean_iou": 0.00281578340757066,
-    "mean_camera_translation_mm": 8.448232954291216,
-    "max_camera_translation_mm": 19.510432990733847,
-    "mean_camera_rotation_deg": 0.15578598806338978,
-    "max_camera_rotation_deg": 0.3559922611163529,
+    "mean_camera_translation_mm": 8.448232954291898,
+    "max_camera_translation_mm": 19.51043299073482,
+    "mean_camera_rotation_deg": 0.15578598804882685,
+    "max_camera_rotation_deg": 0.3559922611102101,
     "mean_abs_position_mm": 422.77997966680783,
     "mean_abs_z_mm": 66.70810922033384,
     "mean_abs_yaw_deg": 18.87258839095661,

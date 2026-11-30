@@ -56,3 +56,20 @@ def show_registration_vs_ground_truth(scene, estimated_poses, ground_truth_poses
     true = aggregated_cloud_for_display(scene, ground_truth_poses)
     true.paint_uniform_color(GROUND_TRUTH_COLOR)
     o3d.visualization.draw_geometries([estimated, true], window_name=title)
+
+
+BACKGROUND_COLOR = [0.6, 0.6, 0.6]     # cinzento: tudo o que não é objeto
+TABLE_FRAME_SIZE = 0.2                 # m
+
+
+def show_segmentation(segmentation, title="Segmentação: objetos a cores, resto a cinzento"):
+    """Nuvem da região de interesse a cinzento, cada objeto com uma cor e o referencial da mesa."""
+    import open3d as o3d
+    cloud = o3d.geometry.PointCloud(segmentation.cloud)
+    colors = np.tile(BACKGROUND_COLOR, (len(cloud.points), 1))
+    for k, indices in enumerate(segmentation.cluster_indices):
+        colors[indices] = CAMERA_COLORS[k % len(CAMERA_COLORS)]
+    cloud.colors = o3d.utility.Vector3dVector(colors)
+    frame = o3d.geometry.TriangleMesh.create_coordinate_frame(size=TABLE_FRAME_SIZE)
+    frame.transform(segmentation.T_camera0_table)
+    o3d.visualization.draw_geometries([cloud, frame], window_name=title)

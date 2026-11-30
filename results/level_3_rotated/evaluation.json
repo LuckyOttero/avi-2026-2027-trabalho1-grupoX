@@ -7,38 +7,38 @@
     },
     {
       "image": "001",
-      "translation_mm": 3.2352369724996164,
-      "rotation_deg": 0.10334690809511639
+      "translation_mm": 3.2352369724998167,
+      "rotation_deg": 0.10334690808806317
     },
     {
       "image": "002",
-      "translation_mm": 6.666649696186584,
-      "rotation_deg": 0.06690243209782504
+      "translation_mm": 6.666649696185878,
+      "rotation_deg": 0.06690243210872046
     },
     {
       "image": "003",
-      "translation_mm": 7.299075620648688,
-      "rotation_deg": 0.10323061508125277
+      "translation_mm": 7.299075620648516,
+      "rotation_deg": 0.10323061509537512
     },
     {
       "image": "004",
-      "translation_mm": 7.974339433464636,
+      "translation_mm": 7.974339433466256,
       "rotation_deg": 0.15794359068538766
     },
     {
       "image": "005",
-      "translation_mm": 7.061978266221544,
-      "rotation_deg": 0.11043520103986637
+      "translation_mm": 7.061978266223247,
+      "rotation_deg": 0.11043520103326586
     },
     {
       "image": "006",
-      "translation_mm": 2.850182792801521,
-      "rotation_deg": 0.03825203538602787
+      "translation_mm": 2.850182792802176,
+      "rotation_deg": 0.03825203540508384
     },
     {
       "image": "007",
-      "translation_mm": 4.349286171449474,
-      "rotation_deg": 0.0950690200222036
+      "translation_mm": 4.349286171448771,
+      "rotation_deg": 0.09506902001453622
     }
   ],
   "boxes": [
@@ -74,9 +74,9 @@
     "num_estimated_boxes": 2,
     "num_matched": 2,
     "mean_iou": 0.03338767988695668,
-    "mean_camera_translation_mm": 4.929593619159012,
-    "max_camera_translation_mm": 7.974339433464636,
-    "mean_camera_rotation_deg": 0.08439747530095995,
+    "mean_camera_translation_mm": 4.929593619159336,
+    "max_camera_translation_mm": 7.974339433466256,
+    "mean_camera_rotation_deg": 0.08439747530380404,
     "max_camera_rotation_deg": 0.15794359068538766,
     "mean_abs_position_mm": 248.83590549006314,
     "mean_abs_z_mm": 66.70810922033384,

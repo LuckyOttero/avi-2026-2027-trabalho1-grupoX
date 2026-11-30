@@ -7,38 +7,38 @@
     },
     {
       "image": "001",
-      "translation_mm": 1.1597472046312087,
-      "rotation_deg": 0.05031689153046359
+      "translation_mm": 1.1597472046306299,
+      "rotation_deg": 0.05031689155943715
     },
     {
       "image": "002",
-      "translation_mm": 0.8092590782995128,
-      "rotation_deg": 0.0520931290436074
+      "translation_mm": 0.8092590782989657,
+      "rotation_deg": 0.052093129071593025
     },
     {
       "image": "003",
-      "translation_mm": 1.3440562953987736,
-      "rotation_deg": 0.03525290904809774
+      "translation_mm": 1.344056295399817,
+      "rotation_deg": 0.03525290906877489
     },
     {
       "image": "004",
-      "translation_mm": 2.5603719924136357,
-      "rotation_deg": 0.04109671036124154
+      "translation_mm": 2.560371992413986,
+      "rotation_deg": 0.04109671037897847
     },
     {
       "image": "005",
-      "translation_mm": 2.490395838389659,
+      "translation_mm": 2.4903958383894635,
       "rotation_deg": 0.07283558404370197
     },
     {
       "image": "006",
-      "translation_mm": 1.9509859951594288,
-      "rotation_deg": 0.05003840428425863
+      "translation_mm": 1.9509859951588218,
+      "rotation_deg": 0.050038404298826035
     },
     {
       "image": "007",
-      "translation_mm": 1.677975157026511,
-      "rotation_deg": 0.03039179905808225
+      "translation_mm": 1.6779751570267207,
+      "rotation_deg": 0.030391799106051078
     }
   ],
   "boxes": [
@@ -74,9 +74,9 @@
     "num_estimated_boxes": 2,
     "num_matched": 2,
     "mean_iou": 0.03338767988695668,
-    "mean_camera_translation_mm": 1.499098945164845,
-    "max_camera_translation_mm": 2.5603719924136357,
-    "mean_camera_rotation_deg": 0.04150317842118164,
+    "mean_camera_translation_mm": 1.4990989451648042,
+    "max_camera_translation_mm": 2.560371992413986,
+    "mean_camera_rotation_deg": 0.04150317844092033,
     "max_camera_rotation_deg": 0.07283558404370197,
     "mean_abs_position_mm": 248.83590549006314,
     "mean_abs_z_mm": 66.70810922033384,

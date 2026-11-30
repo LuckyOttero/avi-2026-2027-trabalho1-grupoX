@@ -28,6 +28,9 @@ SAVI_SCENES_DIR=~/SAVI_26-27/Trabalho1/simulator/scenes python -m pytest -v
 ./evaluate.py --scene <pasta_da_cena> --result <result.json> --show_registration
 ./analysis/registration_study.py --scenes_dir <pasta>
 ./analysis/registration_study.py --scenes_dir <pasta> --crop_max_depth 1.6   # ICP sem o fundo
+
+# Segmentação: precisão/recall (poses verdadeiras ou estimadas) e visualização
+./analysis/segmentation_study.py --scenes_dir <pasta> [--poses result] [--show]
 ```
 
 ## Parte 1: Registo
@@ -68,7 +71,36 @@ A tabela de todas as cenas é gerada com `./analysis/registration_study.py --sce
 
 - **O que acontece ao ICP se retirar o fundo e deixar apenas a mesa e as caixas?** Com `--crop_max_depth 1.6` (só pontos a menos de 1.6 m da câmara), na level_4 com ruído o erro sobe de ~10 mm para **167 mm e 7°**; sem ruído sobe para 26 mm (cadeia). A mesa e as caixas são quase só planos paralelos e perpendiculares entre si, por isso há direções em que o alinhamento pode deslizar ou rodar sem que a distância aos pontos aumente. São as paredes, os móveis e o chão que fixam essas direções.
 - **O que acontece ao erro quando se encadeiam muitas imagens? A última alinha com a primeira?** O erro acumula-se: na cadeia, a última câmara fica a ~10 mm e ~0.35° da posição que devia ter para fechar o ciclo (2 mm sem ruído). O grafo de poses usa o par última → primeira para distribuir esse erro: o erro máximo de rotação desce (0.27° → 0.17° na level_4, 0.36° → 0.13° na level_1), e as últimas câmaras da cadeia, as que acumulam mais erro, são as que mais melhoram (na level_4, a câmara 007 passa de ~7 mm para ~2 mm).
-- **Que efeito têm os erros de registo na nuvem agregada?** As superfícies vistas por várias câmaras ficam "duplicadas", desviadas umas das outras por alguns milímetros, e mais espessas. As arestas das caixas ficam difusas, o que vai afetar diretamente a estimativa das dimensões. Pode ver-se com `./evaluate.py --scene <cena> --show_registration`.
+- **Que efeito têm os erros de registo na nuvem agregada?** As superfícies vistas por várias câmaras ficam "duplicadas", desviadas umas das outras por alguns milímetros, e mais espessas. As arestas das caixas ficam difusas, o que vai afetar diretamente a estimativa das dimensões. Pode ver-se com `./evaluate.py --scene <cena> --show_registration`. A segmentação dá uma medida disto (Parte 2): na level_4, com as poses estimadas, só 70% dos pontos de cada caixa ficam a menos de 5 mm da caixa verdadeira (99% com as poses verdadeiras). Com uma margem de 10 mm, a percentagem volta a 95%.
+
+## Parte 2: Segmentação
+
+Código: `saviboxes/segmentation.py`. Parâmetros: `SegmentationParams`. Avaliação: `evaluation/segmentation_metrics.py`.
+
+### Abordagem
+
+0. **Região de interesse:** as câmaras estão à volta da mesa e a olhar para ela. O ponto mais próximo de todos os eixos óticos (mínimos quadrados) fica a ~2 cm do centro da mesa. Só se usam os pontos numa esfera de 1 m à volta desse ponto, o que tira logo o chão e as paredes. Segue-se o downsampling a 4 mm.
+1. **Plano da mesa:** RANSAC (`segment_plane`). Dos inliers, fica o maior grupo do DBSCAN (o tampo), e o plano é reajustado a esse grupo por SVD. A normal é orientada para o lado das câmaras, que estão acima da mesa.
+2. **Referencial da mesa:** origem no centro do tampo, z = normal, x ao longo do lado maior do retângulo de área mínima dos pontos do tampo (`cv2.minAreaRect`). Nas cenas testadas, a origem fica a 0.1–4.5 mm do centro verdadeiro do tampo e o eixo z a ~0.01° da vertical.
+3. **Recorte:** pontos entre 5 mm e 50 cm acima da mesa e dentro dos limites do tampo.
+4. **Clustering euclidiano** (DBSCAN, `eps` = 1.5 cm). Grupos com menos de 200 pontos são descartados.
+5. **Cor (Nível 4):** se houver menos grupos do que caixas, o maior grupo é dividido em dois por k-means na **cromaticidade** (r, g) = (R, G)/(R+G+B), e repete-se. A divisão só é aceite se as duas cores médias estiverem a mais de 0.08. Caixas da mesma cor (Nível 3) ficam, por isso, num só grupo, e ficam para o ajuste por otimização separar.
+
+### Decisões
+
+- **Porquê a cromaticidade e não o RGB?** O topo e os lados da mesma caixa têm iluminação diferente: o RGB muda, mas a proporção entre os canais quase não muda. Com o RGB, o k-means podia separar o topo dos lados em vez de separar as caixas.
+- **Porquê dividir pela cor só quando faltam grupos?** O número de caixas é conhecido. Se o clustering euclidiano já dá esse número (Nível 2), não há nada a separar. E não se força a divisão: se as cores não forem diferentes, o grupo fica inteiro.
+- **Porque não procurar primeiro o chão, como no Exercício 4 da Parte 08?** A região de interesse já o tira. Dentro dela, o maior plano é o tampo.
+
+### Resultados (com as poses verdadeiras, como pede o enunciado)
+
+| Cena | Conjuntos / caixas | Cor usada | Precisão | Recall |
+|---|---|---|---|---|
+| level_1 | 1 / 1 | não | 0.99 | 0.96 |
+| level_4 | 3 / 3 | sim | 0.98 | 0.95 |
+| level_4_no_noise | 3 / 3 | sim | 0.99 | 0.95 |
+
+A tabela de todas as cenas é gerada com `./analysis/segmentation_study.py --scenes_dir <pasta>` (escreve em `results/segmentation_study_gt.md`). O recall não chega a 1 por duas razões: os pontos a menos de 5 mm da mesa são cortados, e a margem de 5 mm da avaliação também conta como "da caixa" alguns pontos do tampo encostados a ela.
 
 ## Estrutura
 

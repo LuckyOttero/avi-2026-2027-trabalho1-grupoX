@@ -80,10 +80,31 @@ class RegistrationParams:
 
 @dataclass
 class SegmentationParams:
-    """Parte 2 - segmentação (valores iniciais, a afinar)."""
-    ransac_distance_threshold: float = 0.01   # m, distância máxima ao plano da mesa
-    cluster_eps: float = 0.02                 # m, raio do clustering euclidiano
-    cluster_min_points: int = 50
+    """Parte 2 - segmentação. Ver saviboxes/segmentation.py (todas as distâncias em metros)."""
+    # Região de interesse: esfera à volta do ponto para onde as câmaras olham
+    roi_radius: float = 1.0
+    fallback_lookat_distance: float = 1.2         # só com 1 câmara: ponto à frente da camera0
+    voxel_size: float = 0.004                     # downsampling da nuvem agregada
+
+    # Plano da mesa
+    ransac_distance_threshold: float = 0.01
+    ransac_iterations: int = 1000
+    table_cluster_eps: float = 0.03               # DBSCAN nos inliers: fica o maior grupo (o tampo)
+    table_cluster_min_points: int = 10
+
+    # Recorte dos objetos (no referencial da mesa)
+    min_height: float = 0.005                     # abaixo disto é a própria mesa (ruído)
+    max_height: float = 0.5
+    table_margin: float = 0.0                     # >0 alarga, <0 encolhe os limites do tampo
+
+    # Clustering euclidiano dos objetos
+    cluster_eps: float = 0.015
+    cluster_min_points: int = 10
+    min_cluster_points: int = 200                 # grupos mais pequenos são descartados (ruído)
+
+    # Separação por cor (Nível 4): só quando há menos grupos do que caixas
+    color_min_distance: float = 0.08              # distância mínima entre as cores médias (cromaticidade)
+    color_min_part_fraction: float = 0.05         # cada parte tem de ter pelo menos esta fração do grupo
 
 
 @dataclass
