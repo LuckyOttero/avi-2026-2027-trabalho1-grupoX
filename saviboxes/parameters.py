@@ -34,9 +34,48 @@ class FallbackParams:
 
 @dataclass
 class RegistrationParams:
-    """Parte 1 - registo (valores iniciais, a afinar)."""
-    voxel_size: float = 0.01                  # m, downsampling antes do ICP
-    icp_max_correspondence_distance: float = 0.02   # m
+    """Parte 1 - registo. Ver saviboxes/registration.py para o papel de cada parâmetro."""
+    # Pré-processamento (todas as distâncias em metros)
+    icp_voxel_sizes: tuple = (0.04, 0.02, 0.01)   # escalas do ICP, da mais grosseira para a mais fina
+    normal_radius_factor: float = 2.0             # raio das normais = fator × voxel
+    normal_max_nn: int = 30
+    outlier_nb_neighbors: int = 20                # remoção estatística de outliers
+    outlier_std_ratio: float = 2.0
+    crop_max_depth: float = 0.0                   # m; 0 = nuvem completa (obrigatório). >0 só para a análise
+                                                  # "o que acontece ao ICP sem o fundo?"
+
+    # Estimativa inicial com features 3D (FPFH + RANSAC)
+    fpfh_voxel_size: float = 0.05
+    fpfh_radius_factor: float = 5.0               # raio do descritor FPFH = fator × voxel
+    fpfh_max_nn: int = 100
+    fpfh_ransac_trials: int = 5                   # máximo de corridas do RANSAC (candidatos)
+    fpfh_ransac_distance_factor: float = 1.5      # limiar de inlier = fator × voxel
+    fpfh_ransac_max_iterations: int = 20000
+    fpfh_ransac_confidence: float = 0.999
+
+    # Estimativa inicial com features 2D (SIFT + profundidade + RANSAC)
+    sift_contrast_threshold: float = 0.02
+    sift_ratio_test: float = 0.8                  # teste de rácio de Lowe
+    sift_ransac_iterations: int = 2000
+    sift_ransac_threshold: float = 0.03           # m, distância 3D para contar como inlier
+    sift_min_inliers: int = 6                     # abaixo disto o candidato SIFT é ignorado
+
+    # Refinamento (ICP colorido, multi-escala)
+    icp_distance_factor: float = 1.5              # distância máxima de correspondência = fator × voxel
+    icp_max_iterations: tuple = (30, 20, 10)      # iterações por escala (mesma ordem de icp_voxel_sizes)
+
+    # Escolha do melhor candidato e aceitação de um par.
+    # Os candidatos são gerados um a um; quando dois, depois do ICP grosseiro,
+    # chegam à mesma transformação, não se geram mais (poupa tempo).
+    candidates_agreement_mm: float = 20.0
+    candidates_agreement_deg: float = 1.0
+    score_max_color_difference: float = 0.1       # diferença máxima por canal RGB (0-1) para contar o ponto
+    min_pair_score: float = 0.1                   # pares com score menor são rejeitados
+
+    # Combinação dos pares: "pose_graph" (com fecho do ciclo) ou "chain" (só encadear)
+    method: str = "pose_graph"
+    pose_graph_edge_prune_threshold: float = 0.25
+    seed: int = 0                                 # semente do RANSAC (resultados reprodutíveis)
 
 
 @dataclass

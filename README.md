@@ -20,9 +20,55 @@ pip install -r requirements.txt
 ./run_all_scenes.py --scenes_dir <pasta> --num_boxes_file num_boxes.json   # dia da apresentação
 ./run_all_scenes.py --scenes_dir <pasta> --num_boxes_from_config --evaluate  # desenvolvimento
 
-# Testes
+# Testes (o teste do registo numa cena real só corre com SAVI_SCENES_DIR definido)
 python -m pytest -v
+SAVI_SCENES_DIR=~/SAVI_26-27/Trabalho1/simulator/scenes python -m pytest -v
+
+# Registo: nuvem agregada estimada vs verdadeira, e estudo cadeia vs grafo de poses
+./evaluate.py --scene <pasta_da_cena> --result <result.json> --show_registration
+./analysis/registration_study.py --scenes_dir <pasta>
+./analysis/registration_study.py --scenes_dir <pasta> --crop_max_depth 1.6   # ICP sem o fundo
 ```
+
+## Parte 1: Registo
+
+Código: `saviboxes/registration.py`. Parâmetros: `RegistrationParams` em `saviboxes/parameters.py`.
+
+### Abordagem
+
+1. **Pré-processamento:** retirar pontos inválidos, downsampling por voxel a três escalas (4, 2 e 1 cm), remoção estatística de outliers e normais.
+2. **Estimativa inicial**, para cada par de imagens consecutivas e para o par última → primeira, que fecha o ciclo. Geram-se vários candidatos:
+   - **SIFT + profundidade + RANSAC:** cada keypoint é levado ao seu ponto 3D pela nuvem (os pontos do simulador projetam-se exatamente nos píxeis) e a transformação é estimada com RANSAC + Kabsch;
+   - **FPFH + RANSAC (Open3D):** corre-se várias vezes, porque é aleatório.
+3. **ICP colorido multi-escala** sobre a nuvem **completa**. Cada candidato é refinado na escala grosseira e fica o que tiver maior *score*: a fração de pontos com um vizinho próximo **e** de cor parecida. Os candidatos deixam de ser gerados assim que dois coincidem.
+4. **Grafo de poses (Open3D):** os pares consecutivos e o par que fecha o ciclo são otimizados em conjunto, o que distribui o erro acumulado pelas câmaras.
+5. **Agregação:** as nuvens, com a resolução original, são transformadas para a `camera0` e juntas.
+
+### Decisões e alternativas testadas
+
+| Alternativa | Resultado (cena level_4) | Porquê |
+|---|---|---|
+| Só SIFT + RANSAC | falha na maioria dos pares (2–24 inliers) | 45° entre câmaras vizinhas e textura repetitiva no chão de madeira |
+| FPFH + ICP ponto-a-plano | rotação boa, mas a translação desliza até ~0.8 m | chão, paredes e tampo são planos: o ICP geométrico desliza ao longo deles sem que o erro aumente |
+| FPFH + ICP **colorido** | 3–10 mm e ~0.1° por par | a cor resolve a ambiguidade geométrica |
+| Escolher o candidato pelo *fitness* do Open3D | escolhe o candidato que deslizou | o candidato errado tem o mesmo fitness geométrico |
+| Escolher pelo *score* com cor | escolhe sempre o certo | um candidato que deslizou tem a geometria certa mas as cores trocadas |
+
+### Resultados (erro das câmaras em relação ao ground truth)
+
+| Cena | Cadeia: máx | Grafo de poses: máx | Fecho do ciclo (cadeia) |
+|---|---|---|---|
+| level_4 (com ruído) | 10.2 mm / 0.27° | 10.5 mm / 0.17° | 10.4 mm / 0.35° |
+| level_1 (com ruído) | 11.8 mm / 0.36° | 8.6 mm / 0.13° | 11.2 mm / 0.46° |
+| level_4_no_noise | 2.3 mm / 0.09° | 2.3 mm / 0.06° | 2.2 mm / 0.11° |
+
+A tabela de todas as cenas é gerada com `./analysis/registration_study.py --scenes_dir <pasta>` (escreve em `results/registration_study.md`).
+
+### A analisar
+
+- **O que acontece ao ICP se retirar o fundo e deixar apenas a mesa e as caixas?** Com `--crop_max_depth 1.6` (só pontos a menos de 1.6 m da câmara), na level_4 com ruído o erro sobe de ~10 mm para **167 mm e 7°**; sem ruído sobe para 26 mm (cadeia). A mesa e as caixas são quase só planos paralelos e perpendiculares entre si, por isso há direções em que o alinhamento pode deslizar ou rodar sem que a distância aos pontos aumente. São as paredes, os móveis e o chão que fixam essas direções.
+- **O que acontece ao erro quando se encadeiam muitas imagens? A última alinha com a primeira?** O erro acumula-se: na cadeia, a última câmara fica a ~10 mm e ~0.35° da posição que devia ter para fechar o ciclo (2 mm sem ruído). O grafo de poses usa o par última → primeira para distribuir esse erro: o erro máximo de rotação desce (0.27° → 0.17° na level_4, 0.36° → 0.13° na level_1), e as últimas câmaras da cadeia, as que acumulam mais erro, são as que mais melhoram (na level_4, a câmara 007 passa de ~7 mm para ~2 mm).
+- **Que efeito têm os erros de registo na nuvem agregada?** As superfícies vistas por várias câmaras ficam "duplicadas", desviadas umas das outras por alguns milímetros, e mais espessas. As arestas das caixas ficam difusas, o que vai afetar diretamente a estimativa das dimensões. Pode ver-se com `./evaluate.py --scene <cena> --show_registration`.
 
 ## Estrutura
 
@@ -45,7 +91,8 @@ evaluation/          AVALIAÇÃO
   ground_truth.py    leitura do ground_truth.json
   metrics.py         erros das câmaras, IoU 3D, simetrias, associação
   report.py          tabelas em Markdown
-tests/               testes (avaliação, main, runner, separação estimação/avaliação)
+analysis/            estudos para as questões "A analisar"
+tests/               testes (avaliação, main, runner, registo, separação estimação/avaliação)
 results/             result.json de cada cena
 ```
 

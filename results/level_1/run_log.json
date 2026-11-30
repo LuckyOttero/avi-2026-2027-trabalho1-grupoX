@@ -1,13 +1,13 @@
 {
   "scene": "/home/lucky/SAVI_26-27/Trabalho1/simulator/scenes/level_1",
   "num_boxes": 1,
-  "total_seconds": 0.03,
+  "total_seconds": 29.39,
   "stages": [
     {
       "name": "registration",
-      "ok": false,
-      "seconds": 0.0,
-      "error": "NotImplementedError: Parte 1 (registo) ainda não implementada"
+      "ok": true,
+      "seconds": 29.315,
+      "error": ""
     },
     {
       "name": "segmentation",

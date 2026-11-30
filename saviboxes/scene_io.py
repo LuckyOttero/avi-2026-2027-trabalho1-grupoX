@@ -37,6 +37,7 @@ class Scene:
     folder: Path
     image_names: list                       # ex.: ["000", "001", ...], ordenados
     intrinsics: dict = field(default_factory=dict)   # fx, fy, cx, cy, width, height
+    _cloud_cache: dict = field(default_factory=dict, repr=False)
 
     @property
     def camera0_name(self):
@@ -52,13 +53,20 @@ class Scene:
         return self.folder / RGB_DIR / f"{image_name}.png"
 
     def load_point_cloud(self, image_name):
-        """Nuvem de pontos (open3d.geometry.PointCloud) da imagem, no referencial da sua câmara."""
+        """Nuvem de pontos (open3d.geometry.PointCloud) da imagem, no referencial da sua câmara.
+
+        Cada ficheiro é lido uma só vez (o registo e a agregação usam as mesmas
+        nuvens). Devolve sempre uma CÓPIA, para que quem a transforma não
+        estrague a versão guardada.
+        """
         import open3d as o3d
-        path = self.point_cloud_path(image_name)
-        cloud = o3d.io.read_point_cloud(str(path))
-        if cloud.is_empty():
-            raise IOError(f"Nuvem vazia ou ilegível: {path}")
-        return cloud
+        if image_name not in self._cloud_cache:
+            path = self.point_cloud_path(image_name)
+            cloud = o3d.io.read_point_cloud(str(path))
+            if cloud.is_empty():
+                raise IOError(f"Nuvem vazia ou ilegível: {path}")
+            self._cloud_cache[image_name] = cloud
+        return o3d.geometry.PointCloud(self._cloud_cache[image_name])
 
     def load_rgb(self, image_name):
         """Imagem a cores (BGR, como o OpenCV a lê)."""
