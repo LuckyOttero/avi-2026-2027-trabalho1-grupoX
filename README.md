@@ -31,6 +31,10 @@ SAVI_SCENES_DIR=~/SAVI_26-27/Trabalho1/simulator/scenes python -m pytest -v
 
 # Segmentação: precisão/recall (poses verdadeiras ou estimadas) e visualização
 ./analysis/segmentation_study.py --scenes_dir <pasta> [--poses result] [--show]
+
+# Ajuste: bounding box vs otimização (tabelas por nível), evolução do ajuste, casos impossíveis
+./analysis/fitting_study.py --scenes_dir <pasta> [--poses result] [--only <cena> --show]
+./analysis/seam_scan.py --scenes_dir <pasta>
 ```
 
 ## Parte 1: Registo
@@ -102,6 +106,76 @@ Código: `saviboxes/segmentation.py`. Parâmetros: `SegmentationParams`. Avalia�
 
 A tabela de todas as cenas é gerada com `./analysis/segmentation_study.py --scenes_dir <pasta>` (escreve em `results/segmentation_study_gt.md`). O recall não chega a 1 por duas razões: os pontos a menos de 5 mm da mesa são cortados, e a margem de 5 mm da avaliação também conta como "da caixa" alguns pontos do tampo encostados a ela.
 
+## Parte 3: Ajuste das caixas
+
+Código: `saviboxes/fitting.py` (otimização) e `saviboxes/baseline_bbox.py` (bounding box). Parâmetros: `FittingParams` e `BBoxParams`.
+
+### Método base: bounding box
+
+Para cada grupo: remoção estatística de outliers, `get_minimal_oriented_bounding_box()` e conversão para a convenção da caixa. O eixo da OBB mais alinhado com o z da mesa passa a ser a altura, e os outros dois dão o comprimento, a largura e o yaw. Para tratar o método de forma justa usamos a OBB **mínima**: a `get_oriented_bounding_box()` (por PCA) inclina-se e dá IoU de 0.45–0.68, contra 0.85–0.88 da mínima.
+
+### Método principal: ajuste por otimização
+
+- **Parâmetros**, por caixa e no referencial da mesa: `x, y, z, yaw, length, width, height`. As caixas que na estimativa inicial assentam na mesa ficam com `z = 0` fixo, porque a face de baixo nunca é vista e, com `z` livre, a caixa podia subir ou descer sem custo.
+- **Resíduos** (`scipy.optimize.least_squares`, `loss="soft_l1"`, `f_scale` = 5 mm):
+  1. um por ponto: a distância à **superfície visível** (topo e 4 lados, sem a base) da caixa que melhor o explica. A associação ponto → caixa é o `min` sobre as caixas, calculado **dentro** da função objetivo, por isso não há ciclo exterior;
+  2. **sobreposição**: a profundidade de penetração entre cada par de caixas, pelo teorema do eixo separador;
+  3. **topo com dados** (modelo → dados): amostras no topo visível de cada caixa têm de ter pontos observados perto, porque as câmaras estão acima da mesa;
+  4. **suporte**: a base de uma caixa empilhada tem de assentar no topo da caixa de baixo.
+- **Estimativa inicial:** com uma caixa no grupo, um retângulo robusto (percentis 1–99, e não os extremos) e a altura do topo pelo pico do histograma de z. Com várias caixas no grupo (Nível 3), geram-se centenas de divisões dos pontos: planos verticais de corte (a "junta" entre caixas) a vários ângulos e posições, e k-means em xy e em xyz. Ordenam-se pelo custo **sem** otimizar, que é barato, e otimizam-se as melhores, com pelo menos uma de cada família.
+- **Escolha** entre os arranques otimizados: descartam-se as soluções com uma caixa "fantasma" (topo sem pontos); entre custos quase iguais (até 5% ou ~1 mm por ponto), prefere-se a solução sem caixas empilhadas; entre custos empatados (1% ou ~0.3 mm por ponto), a mais equilibrada e com caixas menos alongadas.
+- **Ajuste conjunto:** cada grupo é ajustado sozinho e depois todas as caixas são reajustadas em conjunto. Cada ponto só pode ser explicado pelas caixas do seu grupo, mas a sobreposição é penalizada entre todas.
+- **Visualização** da evolução: `./analysis/fitting_study.py --scenes_dir <pasta> --only <cena> --show`.
+
+### Resultados (poses verdadeiras, para isolar o ajuste; `./analysis/fitting_study.py`)
+
+| Nível | Método | IoU 3D | Posição (mm) | z (mm) | Yaw (°) | Length (mm) | Width (mm) | Height (mm) |
+|---|---|---|---|---|---|---|---|---|
+| 1 | bounding box | 0.87 | 4.6 | 4.9 | 0.08 | 10.1 | 10.0 | 0.7 |
+| 1 | otimização | **1.00** | 0.1 | 0.1 | 0.01 | 0.5 | 0.3 | 0.1 |
+| 2 | bounding box | 0.84 | 4.8 | 4.9 | 0.07 | 10.6 | 10.9 | 0.7 |
+| 2 | otimização | **0.99** | 0.2 | 0.1 | 0.03 | 0.6 | 0.4 | 0.2 |
+| 3 | bounding box | 0.23 | 215 | 33 | 6.3 | 96 | 37 | 22 |
+| 3 | otimização | **0.93** | 8.7 | 0.1 | 0.04 | 17 | 0.5 | 0.2 |
+| 4 | bounding box | 0.88 | 4.1 | 4.9 | 0.10 | 6.3 | 7.0 | 2.7 |
+| 4 | otimização | **0.99** | 0.4 | 0.2 | 0.05 | 0.7 | 0.6 | 0.2 |
+
+No Nível 3, todas as cenas resolúveis ficam entre 0.98 e 1.00 (heights, widths, rotated, empilhadas, três caixas). A média desce por causa da `level_3_aligned`, que é impossível (ver abaixo). As tabelas por cena e com as poses estimadas (sistema completo) estão em `results/fitting_study_gt.md` e `results/fitting_study_result.md`.
+
+### Problemas encontrados e como foram resolvidos
+
+| Sintoma | Causa | Solução |
+|---|---|---|
+| Nível 4: larguras 15–30 mm a mais | a face partilhada com a caixa vizinha não tem pontos; ajustada sozinha, a caixa cresce por ela | ajuste conjunto + penalização de sobreposição |
+| Caixas encostadas repeliam-se (Nível 4: IoU 0.76) | a penalização era a raiz cúbica do volume da interseção, que tem derivada infinita em 0 | profundidade de penetração (SAT): linear e nula para caixas que só se tocam |
+| Caixa empilhada alargava-se por cima da de baixo (+9 cm) | a face de baixo da caixa de cima "explicava" os pontos do topo da de baixo | distância só às faces visíveis + resíduos de topo com dados |
+| Caixa "fantasma" (fatia de 2 cm junto a uma face) | explicava os pontos mais afastados de uma face espessa por causa do ruído | `min_dimension` = 5 cm + rejeição de caixas com o topo sem pontos |
+| Estimativas iniciais muito largas | o `cv2.minAreaRect` usa os pontos extremos | retângulo robusto (percentis) |
+| Cenas sem ruído do Nível 3: escolhia a interpretação "empilhada" (IoU 0.42) | sem ruído os custos são quase zero e a tolerância de 5% (relativa) já não apanha empates | tolerâncias com uma parte absoluta ("diferença equivalente a X mm por ponto") |
+| 9 s por grupo, e sem convergir | 300 avaliações esgotadas (parâmetros em metros e radianos) e jacobiano a recalcular todas as caixas | `x_scale="jac"`, `ftol`/`xtol` = 1e-6, e jacobiano que só recalcula a caixa perturbada |
+
+### A analisar
+
+- **Uma caixa pode crescer sem que o erro aumente?** Sim, por qualquer face sem pontos: (1) pela base, que assenta na mesa e nunca é vista, e por isso fixamos `z = 0` nas caixas assentes; (2) pela face encostada a outra caixa, que nenhuma câmara vê, e por isso há o ajuste conjunto e a penalização de sobreposição; (3) uma caixa empilhada pode alargar-se por cima do topo da de baixo, e por isso a distância só conta as faces visíveis e há os resíduos de topo. A regra geral: os resíduos ponto → modelo só castigam o que tem pontos, e uma caixa que cresce para uma zona sem pontos não paga nada. É preciso um resíduo modelo → dados (o topo tem de ter pontos) ou restrições.
+- **Duas caixas podem ocupar o mesmo espaço? O que acontece se isso for permitido?** Sem penalização, duas caixas podem explicar os mesmos pontos ou interpenetrar-se pela face que partilham. As dimensões ficam erradas (no Nível 4 as caixas cresciam 15–30 mm umas para dentro das outras), e uma caixa pode "engolir" a vizinha. A penalização tem de ser zero quando as caixas apenas se tocam, porque essa é a situação real do Nível 3 e do Nível 4.
+- **Porque é que este ajuste dispensa um ciclo exterior?** A associação é um `min` dentro da função objetivo: em cada avaliação, cada ponto vai para a caixa que agora o explica melhor. Para o otimizador, os resíduos são uma função só dos parâmetros (contínua, por troços). Um ciclo "associar, otimizar, associar, …" ficaria preso às associações erradas do início; aqui, um ponto muda de caixa assim que outra o explica melhor.
+- **Que pontos determinam cada parâmetro? Um ponto no meio do topo ajuda a estimar o comprimento?** Não: mudar o comprimento não mexe na distância desse ponto ao topo, que é a sua altura, por isso a derivada é zero. O topo fixa a altura. As faces laterais fixam o comprimento, a largura, a posição e o yaw. As bordas do topo (e os resíduos de topo) também ajudam a fixar a extensão.
+- **Porque é que a bounding box é tão sensível ao ruído? Que pontos usa, afinal?** Só os extremos, isto é, o invólucro convexo: um ponto que o ruído (ou um flying pixel) empurra para fora alarga logo a caixa. Daí os ~10 mm a mais em cada dimensão e os ~5 mm de erro em z (a base da caixa fica no ponto mais baixo que sobreviveu ao recorte da mesa). Sem ruído, a mesma bounding box dá 0.96 de IoU. O ajuste usa todos os pontos, com uma loss robusta, e fica abaixo de 1 mm.
+
+### Nível 3: casos impossíveis
+
+![Junta final vs junta inicial](docs/seam_scan.png)
+
+`./analysis/seam_scan.py` começa o ajuste com a junta entre as duas caixas em várias posições e mede onde ela fica no fim:
+
+- **Caixas iguais e perfeitamente alinhadas (`level_3_aligned`): impossível.** A junta fica onde começou (sobre a diagonal), de 5 a 45 cm, **sempre com o custo mínimo**. As caixas formam um paralelepípedo único e a face entre elas não é vista. Não há informação para a localizar, nem sequer a direção do corte: sem ruído, dividir o bloco ao comprido (duas caixas de 0.5 × 0.1 m) explica os pontos tão bem como dividi-lo ao meio. Escolhemos a divisão mais equilibrada e com caixas menos alongadas, que minimiza o erro esperado (IoU ~0.65 nesta cena).
+- **Alturas diferentes, mas alinhadas (`level_3_heights`): ambíguo.** A junta fica bem localizada (a <5 mm), mas a mesma superfície visível é explicada por "uma caixa baixa e comprida com outra em cima" com praticamente o mesmo custo (diferença < 1%). Escolhemos a interpretação sem empilhamento, por ser a mais simples.
+- **Larguras diferentes, caixas rodadas, empilhadas desencontradas, três caixas:** resolúveis. A junta converge para a posição verdadeira, e o IoU fica entre 0.98 e 1.00.
+
+### Nível 4: cor
+
+Implementadas: separar os pontos pela cor e depois (a) aplicar a bounding box a cada conjunto (IoU 0.88) ou (b) ajustar as caixas, com o ajuste conjunto (IoU 0.99). **Por fazer:** (c) pôr a cor na função objetivo e comparar a robustez com pontos de cor errada.
+
 ## Estrutura
 
 ```
@@ -124,6 +198,8 @@ evaluation/          AVALIAÇÃO
   metrics.py         erros das câmaras, IoU 3D, simetrias, associação
   report.py          tabelas em Markdown
 analysis/            estudos para as questões "A analisar"
+scene_configs/       configurações das cenas extra (empilhadas, três caixas, Nível 4 misto)
+docs/                imagens do README
 tests/               testes (avaliação, main, runner, registo, separação estimação/avaliação)
 results/             result.json de cada cena
 ```

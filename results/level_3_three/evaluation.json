@@ -1,0 +1,101 @@
+{
+  "cameras": [
+    {
+      "image": "000",
+      "translation_mm": 1.6667795129466247e-13,
+      "rotation_deg": 0.0
+    },
+    {
+      "image": "001",
+      "translation_mm": 11.41124558383503,
+      "rotation_deg": 0.2466000284692786
+    },
+    {
+      "image": "002",
+      "translation_mm": 14.959847093661812,
+      "rotation_deg": 0.20453060066596543
+    },
+    {
+      "image": "003",
+      "translation_mm": 21.774382988989863,
+      "rotation_deg": 0.25077964953616194
+    },
+    {
+      "image": "004",
+      "translation_mm": 24.911581944629987,
+      "rotation_deg": 0.3415079001103953
+    },
+    {
+      "image": "005",
+      "translation_mm": 22.569380814953004,
+      "rotation_deg": 0.23646589515539335
+    },
+    {
+      "image": "006",
+      "translation_mm": 15.337174778090452,
+      "rotation_deg": 0.1327316774099963
+    },
+    {
+      "image": "007",
+      "translation_mm": 3.824004066517844,
+      "rotation_deg": 0.049369744414289256
+    }
+  ],
+  "boxes": [
+    {
+      "gt_index": 0,
+      "est_index": 2,
+      "iou": 0.7845388436476569,
+      "position_mm": 15.69471689845621,
+      "z_mm": 1.2942391104415059,
+      "yaw_deg": -0.39076569939669525,
+      "length_mm": 7.340896454148011,
+      "width_mm": 16.90753540407197,
+      "height_mm": 0.17708716438585848,
+      "symmetry_k": 2,
+      "tilt_deg": 0.05394464055128983
+    },
+    {
+      "gt_index": 1,
+      "est_index": 1,
+      "iou": 0.7806932499006193,
+      "position_mm": 14.613894114148266,
+      "z_mm": 1.4791612384492046,
+      "yaw_deg": -0.384073375514987,
+      "length_mm": -5.327182147521786,
+      "width_mm": 16.039372791030125,
+      "height_mm": 0.5190654866786965,
+      "symmetry_k": 2,
+      "tilt_deg": 0.05394464055128983
+    },
+    {
+      "gt_index": 2,
+      "est_index": 0,
+      "iou": 0.7947932252805717,
+      "position_mm": 10.585085995390548,
+      "z_mm": 1.6474770673153976,
+      "yaw_deg": -0.20824478912271616,
+      "length_mm": 13.296066504817434,
+      "width_mm": 16.81168555669338,
+      "height_mm": 0.22058212104383856,
+      "symmetry_k": 2,
+      "tilt_deg": 0.05394464055128983
+    }
+  ],
+  "summary": {
+    "num_gt_boxes": 3,
+    "num_estimated_boxes": 3,
+    "num_matched": 3,
+    "mean_iou": 0.7866751062762827,
+    "mean_camera_translation_mm": 14.348452158834771,
+    "max_camera_translation_mm": 24.911581944629987,
+    "mean_camera_rotation_deg": 0.18274818697018502,
+    "max_camera_rotation_deg": 0.3415079001103953,
+    "mean_abs_position_mm": 13.631232335998341,
+    "mean_abs_z_mm": 1.4736258054020361,
+    "mean_abs_yaw_deg": 0.3276946213447995,
+    "mean_abs_length_mm": 8.654715035495743,
+    "mean_abs_width_mm": 16.586197917265157,
+    "mean_abs_height_mm": 0.3055782573694645
+  }
+}

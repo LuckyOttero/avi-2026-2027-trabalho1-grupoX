@@ -1,0 +1,46 @@
+{
+  "seed": 4,
+  "boxes": [
+    {
+      "x": -0.2,
+      "y": 0.0,
+      "yaw_deg": 0,
+      "length": 0.2,
+      "width": 0.2,
+      "height": 0.15,
+      "color": [
+        0.7,
+        0.53,
+        0.36
+      ]
+    },
+    {
+      "x": 0.0,
+      "y": 0.01,
+      "yaw_deg": 0,
+      "length": 0.2,
+      "width": 0.18,
+      "height": 0.12,
+      "color": [
+        0.7,
+        0.53,
+        0.36
+      ]
+    },
+    {
+      "x": 0.19,
+      "y": -0.02,
+      "yaw_deg": 0,
+      "length": 0.18,
+      "width": 0.15,
+      "height": 0.18,
+      "color": [
+        0.7,
+        0.53,
+        0.36
+      ]
+    }
+  ],
+  "base": "base.json",
+  "name": "level_3_three"
+}

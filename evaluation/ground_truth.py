@@ -50,3 +50,11 @@ def load_ground_truth(scene_folder):
     colors = [b.get("color") for b in data["boxes"]]
     return GroundTruth(cameras=cameras, T_world_camera0=T_world_camera0,
                        boxes=boxes, box_colors=colors)
+
+
+def ground_truth_boxes_in_frame(ground_truth, T_camera0_frame):
+    """Caixas verdadeiras (BoxParams) num referencial F com z vertical, ex.: o da mesa estimada."""
+    from saviboxes.geometry import box_params_to_transform, invert_transform, transform_to_box_params
+    T_frame_world = invert_transform(ground_truth.T_world_camera0 @ T_camera0_frame)
+    return [transform_to_box_params(T_frame_world @ box_params_to_transform(b), b.length, b.width, b.height)
+            for b in ground_truth.boxes]

@@ -1,0 +1,35 @@
+{
+  "scene": "/home/lucky/SAVI_26-27/Trabalho1/simulator/scenes/level_3_stacked_no_noise",
+  "num_boxes": 2,
+  "total_seconds": 28.47,
+  "stages": [
+    {
+      "name": "registration",
+      "ok": true,
+      "seconds": 18.637,
+      "error": ""
+    },
+    {
+      "name": "segmentation",
+      "ok": true,
+      "seconds": 1.833,
+      "error": ""
+    },
+    {
+      "name": "bbox",
+      "ok": true,
+      "seconds": 0.361,
+      "error": ""
+    },
+    {
+      "name": "fitting",
+      "ok": true,
+      "seconds": 7.552,
+      "error": ""
+    }
+  ],
+  "box_sources": [
+    "optimization",
+    "optimization"
+  ]
+}

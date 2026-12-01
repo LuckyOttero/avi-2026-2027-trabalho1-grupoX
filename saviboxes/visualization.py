@@ -73,3 +73,83 @@ def show_segmentation(segmentation, title="Segmentação: objetos a cores, resto
     frame = o3d.geometry.TriangleMesh.create_coordinate_frame(size=TABLE_FRAME_SIZE)
     frame.transform(segmentation.T_camera0_table)
     o3d.visualization.draw_geometries([cloud, frame], window_name=title)
+
+
+# ---------------------------------------------------------------------------
+# Parte 3: caixas
+# ---------------------------------------------------------------------------
+
+BOX_EDGES = [[0, 1], [1, 3], [3, 2], [2, 0], [4, 5], [5, 7], [7, 6], [6, 4], [0, 4], [1, 5], [2, 6], [3, 7]]
+FITTED_COLOR = [1.0, 0.45, 0.0]        # laranja: caixas estimadas
+TRUE_BOX_COLOR = [0.1, 0.35, 0.9]      # azul: caixas verdadeiras
+POINTS_COLOR = [0.55, 0.55, 0.55]
+ANIMATION_DELAY_S = 0.05
+
+
+def box_corners_3d(box):
+    """Os 8 cantos de uma caixa (BoxParams), no referencial onde está definida."""
+    from saviboxes.geometry import box_params_to_transform
+    signs = np.array([[sx, sy, sz] for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)], float)
+    local = signs * np.array([box.length, box.width, box.height]) / 2
+    T = box_params_to_transform(box)
+    return local @ T[:3, :3].T + T[:3, 3]
+
+
+def box_lineset(box, color):
+    import open3d as o3d
+    lines = o3d.geometry.LineSet(o3d.utility.Vector3dVector(box_corners_3d(box)),
+                                 o3d.utility.Vector2iVector(BOX_EDGES))
+    lines.paint_uniform_color(color)
+    return lines
+
+
+def points_cloud(points, color=POINTS_COLOR, colors=None):
+    import open3d as o3d
+    cloud = o3d.geometry.PointCloud(o3d.utility.Vector3dVector(points))
+    if colors is not None:
+        cloud.colors = o3d.utility.Vector3dVector(colors)
+    else:
+        cloud.paint_uniform_color(color)
+    return cloud
+
+
+def show_boxes(points, boxes, true_boxes=(), colors=None,
+               title="Caixas: estimadas (laranja), verdadeiras (azul)"):
+    """Pontos e caixas, tudo no referencial da mesa."""
+    import open3d as o3d
+    geometries = [points_cloud(points, colors=colors)]
+    geometries += [box_lineset(b, FITTED_COLOR) for b in boxes]
+    geometries += [box_lineset(b, TRUE_BOX_COLOR) for b in true_boxes]
+    geometries.append(o3d.geometry.TriangleMesh.create_coordinate_frame(size=TABLE_FRAME_SIZE))
+    o3d.visualization.draw_geometries(geometries, window_name=title)
+
+
+def animate_fitting(points, history, true_boxes=(), colors=None, delay=ANIMATION_DELAY_S,
+                    title="Evolução do ajuste (fechar a janela para continuar)"):
+    """Mostra as caixas a mudar ao longo da otimização, sobre os pontos (referencial da mesa).
+
+    `history` é a lista de quadros guardada com fitting.record_history = True:
+    cada quadro é a lista de caixas nesse momento (só quando o custo melhorou).
+    """
+    import time
+    import open3d as o3d
+    vis = o3d.visualization.Visualizer()
+    vis.create_window(window_name=title)
+    vis.add_geometry(points_cloud(points, colors=colors))
+    for b in true_boxes:
+        vis.add_geometry(box_lineset(b, TRUE_BOX_COLOR))
+    lines = [box_lineset(b, FITTED_COLOR) for b in history[0]]
+    for line in lines:
+        vis.add_geometry(line)
+    for frame in history:
+        for line, box in zip(lines, frame):
+            line.points = o3d.utility.Vector3dVector(box_corners_3d(box))
+            vis.update_geometry(line)
+        if not vis.poll_events():
+            break
+        vis.update_renderer()
+        time.sleep(delay)
+    while vis.poll_events():          # fica no último quadro até a janela ser fechada
+        vis.update_renderer()
+        time.sleep(delay)
+    vis.destroy_window()

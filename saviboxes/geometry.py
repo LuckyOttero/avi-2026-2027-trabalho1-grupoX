@@ -128,3 +128,60 @@ def box_corners_xy(box):
                       [-half_l, -half_w], [half_l, -half_w]])
     R2 = rotation_z(box.yaw)[:2, :2]
     return local @ R2.T + np.array([box.x, box.y])
+
+
+def clip_polygon(subject, clip):
+    """Interseção de dois polígonos convexos (Sutherland-Hodgman). Vértices em sentido anti-horário."""
+    output = list(subject)
+    for i in range(len(clip)):
+        a, b = clip[i], clip[(i + 1) % len(clip)]
+        edge = b - a
+        inputs, output = output, []
+        if not inputs:
+            break
+
+        def inside(p):
+            return edge[0] * (p[1] - a[1]) - edge[1] * (p[0] - a[0]) >= 0
+
+        for j in range(len(inputs)):
+            current, previous = inputs[j], inputs[j - 1]
+            if inside(current):
+                if not inside(previous):
+                    output.append(_line_intersection(previous, current, a, b))
+                output.append(current)
+            elif inside(previous):
+                output.append(_line_intersection(previous, current, a, b))
+    return np.array(output)
+
+
+def _line_intersection(p1, p2, a, b):
+    """Ponto onde o segmento p1-p2 cruza a reta a-b."""
+    d1, d2 = p2 - p1, b - a
+    denominator = d1[0] * d2[1] - d1[1] * d2[0]
+    if abs(denominator) < 1e-15:
+        return p1
+    t = ((a[0] - p1[0]) * d2[1] - (a[1] - p1[1]) * d2[0]) / denominator
+    return p1 + t * d1
+
+
+def polygon_area(polygon):
+    """Área de um polígono (fórmula do laço)."""
+    if len(polygon) < 3:
+        return 0.0
+    x, y = polygon[:, 0], polygon[:, 1]
+    return 0.5 * abs(np.dot(x, np.roll(y, -1)) - np.dot(y, np.roll(x, -1)))
+
+
+def intersection_volume(box_a, box_b):
+    """Volume da interseção de duas caixas com z vertical: área em planta × sobreposição em altura.
+
+    Usado na penalização de caixas sobrepostas do ajuste. (A avaliação usa o
+    cv2.rotatedRectangleIntersection, como sugere o enunciado; esta versão em
+    numpy evita depender do float32 do OpenCV dentro da otimização.)
+    """
+    bottom = max(box_a.z, box_b.z)
+    top = min(box_a.z + box_a.height, box_b.z + box_b.height)
+    if top <= bottom:
+        return 0.0
+    area = polygon_area(clip_polygon(box_corners_xy(box_a), box_corners_xy(box_b)))
+    return area * (top - bottom)

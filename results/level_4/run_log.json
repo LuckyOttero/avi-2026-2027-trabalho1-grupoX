@@ -1,36 +1,36 @@
 {
   "scene": "/home/lucky/SAVI_26-27/Trabalho1/simulator/scenes/level_4",
   "num_boxes": 3,
-  "total_seconds": 26.31,
+  "total_seconds": 41.27,
   "stages": [
     {
       "name": "registration",
       "ok": true,
-      "seconds": 24.821,
+      "seconds": 34.261,
       "error": ""
     },
     {
       "name": "segmentation",
       "ok": true,
-      "seconds": 1.463,
+      "seconds": 2.314,
       "error": ""
     },
     {
       "name": "bbox",
-      "ok": false,
-      "seconds": 0.0,
-      "error": "NotImplementedError: Bounding box (método base) ainda não implementada"
+      "ok": true,
+      "seconds": 0.181,
+      "error": ""
     },
     {
       "name": "fitting",
-      "ok": false,
-      "seconds": 0.0,
-      "error": "NotImplementedError: Ajuste por otimização ainda não implementado"
+      "ok": true,
+      "seconds": 4.474,
+      "error": ""
     }
   ],
   "box_sources": [
-    "fallback",
-    "fallback",
-    "fallback"
+    "optimization",
+    "optimization",
+    "optimization"
   ]
 }

@@ -108,11 +108,47 @@ class SegmentationParams:
 
 
 @dataclass
+class BBoxParams:
+    """Parte 3 - método base (bounding box do Open3D)."""
+    method: str = "minimal"                       # "minimal" (menor volume) ou "oriented" (PCA; inclina-se mais)
+    outlier_nb_neighbors: int = 20                # remoção estatística de outliers antes da caixa
+    outlier_std_ratio: float = 2.0
+
+
+@dataclass
 class FittingParams:
-    """Parte 3 - ajuste por otimização (valores iniciais, a afinar)."""
-    loss: str = "soft_l1"     # loss robusta do least_squares
-    f_scale: float = 0.005    # m, resíduo a partir do qual a loss deixa de ser quadrática
-    max_nfev: int = 200       # número máximo de avaliações da função objetivo
+    """Parte 3 - ajuste por otimização. Ver saviboxes/fitting.py (distâncias em metros)."""
+    voxel_size: float = 0.006                     # downsampling dos pontos de cada grupo
+    loss: str = "soft_l1"                         # loss robusta do least_squares
+    f_scale: float = 0.005                        # resíduo a partir do qual a loss deixa de ser quadrática
+    max_nfev: int = 300                           # avaliações máximas da função objetivo (por arranque)
+    tolerance: float = 1e-6                       # ftol e xtol do least_squares (pára quando quase não melhora)
+    min_dimension: float = 0.05                   # limites das dimensões de cada caixa
+    max_dimension: float = 0.6
+    on_table_height: float = 0.02                 # base abaixo disto na estimativa inicial -> caixa assente (z = 0 fixo)
+    overlap_weight: float = 0.1                   # peso da penalização de sobreposição (× número de pontos)
+    support_weight: float = 0.1                   # peso da penalização de caixa empilhada "a flutuar"
+    top_samples_per_side: int = 8                 # amostras no topo de cada caixa (8 x 8) para os resíduos modelo -> dados
+    top_evidence_weight: float = 0.1             # peso desses resíduos (relativo aos dos pontos)
+    top_evidence_cap: float = 0.05                # m, distância máxima contada por amostra
+    kmeans_z_scale: float = 3.0                   # peso do z no k-means da estimativa inicial
+    seam_angle_step_deg: float = 7.5              # procura da junta entre caixas: passo do ângulo do corte
+    seam_quantiles: int = 19                      # e número de posições do corte (quantis da projeção)
+    multi_box_seam_coarsening: int = 2            # com 3+ caixas num grupo: ângulo ×2 e metade das posições
+    top_candidates: int = 3                       # estimativas iniciais que chegam a ser otimizadas
+    top_height_bin: float = 0.005                 # m, histograma de z para encontrar o topo
+    top_height_peak_factor: float = 3.0           # o topo é a camada mais alta com > fator × mediana pontos
+    # Desempates entre soluções (ver fitting.choose_result). Cada tolerância é o maior de
+    # dois valores: relativa ao custo e absoluta, como "diferença equivalente a um resíduo
+    # médio de X mm por ponto". Só a relativa falha sem ruído (custos quase zero).
+    on_table_preference: float = 0.05             # custo até 5% pior...
+    on_table_preference_mm: float = 1.0           # ...ou até ~1 mm por ponto: prefere caixas assentes
+    tie_tolerance: float = 0.01                   # custos a menos de 1%...
+    tie_tolerance_mm: float = 0.3                 # ...ou de ~0.3 mm por ponto: empate
+    top_coverage_cell: float = 0.01               # m, células para medir quanto do topo de cada caixa tem pontos
+    top_coverage_band: float = 0.01               # m, pontos a menos disto da altura do topo contam como topo
+    min_top_coverage: float = 0.6                 # topo visível com menos pontos do que isto: caixa "fantasma"
+    record_history: bool = False                  # guardar a evolução (para a visualização)
 
 
 @dataclass
@@ -120,6 +156,7 @@ class Parameters:
     fallback: FallbackParams = field(default_factory=FallbackParams)
     registration: RegistrationParams = field(default_factory=RegistrationParams)
     segmentation: SegmentationParams = field(default_factory=SegmentationParams)
+    bbox: BBoxParams = field(default_factory=BBoxParams)
     fitting: FittingParams = field(default_factory=FittingParams)
 
     def to_dict(self):
