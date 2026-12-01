@@ -7,95 +7,95 @@
     },
     {
       "image": "001",
-      "translation_mm": 2.3874077099900863,
-      "rotation_deg": 0.049951535529457206
+      "translation_mm": 1.2872622742867077,
+      "rotation_deg": 0.04953352720629363
     },
     {
       "image": "002",
-      "translation_mm": 1.419081743907975,
-      "rotation_deg": 0.10871679461323056
+      "translation_mm": 0.5369114772910238,
+      "rotation_deg": 0.04063611944050438
     },
     {
       "image": "003",
-      "translation_mm": 2.254669427082533,
-      "rotation_deg": 0.09931540008184184
+      "translation_mm": 0.21364183894103295,
+      "rotation_deg": 0.0241531200391991
     },
     {
       "image": "004",
-      "translation_mm": 2.7612264935723916,
-      "rotation_deg": 0.09666008366174396
+      "translation_mm": 1.090633968973454,
+      "rotation_deg": 0.020285685584945073
     },
     {
       "image": "005",
-      "translation_mm": 2.214295582692268,
-      "rotation_deg": 0.08946152348820742
+      "translation_mm": 1.1488364738421764,
+      "rotation_deg": 0.03651002744047916
     },
     {
       "image": "006",
-      "translation_mm": 2.307345294412679,
-      "rotation_deg": 0.060415398199393025
+      "translation_mm": 1.0294160300508728,
+      "rotation_deg": 0.024692184348865262
     },
     {
       "image": "007",
-      "translation_mm": 2.1732707506696287,
-      "rotation_deg": 0.05352856876615616
+      "translation_mm": 1.1029147538602866,
+      "rotation_deg": 0.02017885276073981
     }
   ],
   "boxes": [
     {
       "gt_index": 0,
       "est_index": 1,
-      "iou": 0.9686896672803735,
-      "position_mm": 1.7385140726264832,
-      "z_mm": -0.6341987809699579,
-      "yaw_deg": -0.014698421157504526,
-      "length_mm": 1.4699070050875895,
-      "width_mm": 0.18690594940243277,
-      "height_mm": 0.09258356954217062,
+      "iou": 0.9898265920451155,
+      "position_mm": 0.5141371349870069,
+      "z_mm": -0.2918671990640026,
+      "yaw_deg": -0.010235625639211321,
+      "length_mm": 0.7395666275522572,
+      "width_mm": 0.8396968998654886,
+      "height_mm": 0.20043862088184317,
       "symmetry_k": 2,
-      "tilt_deg": 0.07924533010479684
+      "tilt_deg": 0.07279806432800029
     },
     {
       "gt_index": 1,
       "est_index": 0,
-      "iou": 0.9728838732466263,
-      "position_mm": 1.935801193776501,
-      "z_mm": -0.15864888521376075,
-      "yaw_deg": -0.024823923465589814,
-      "length_mm": 1.479260151926065,
-      "width_mm": 0.45045893200032494,
-      "height_mm": 0.09979413264096793,
+      "iou": 0.9923012296062685,
+      "position_mm": 0.5760590547311178,
+      "z_mm": -0.08694935440507756,
+      "yaw_deg": -0.016923739667447535,
+      "length_mm": 0.9898352235026275,
+      "width_mm": 0.25056182186544707,
+      "height_mm": 0.14894632634784855,
       "symmetry_k": 3,
-      "tilt_deg": 0.07924533010479684
+      "tilt_deg": 0.07279806432800029
     },
     {
       "gt_index": 2,
       "est_index": 2,
-      "iou": 0.979435762538501,
-      "position_mm": 1.6075152319086798,
-      "z_mm": 0.0013628260337669729,
-      "yaw_deg": 0.04152858267229931,
-      "length_mm": 1.78016949193055,
-      "width_mm": -0.20320720935007586,
-      "height_mm": 0.1071253052037785,
+      "iou": 0.9893720447802716,
+      "position_mm": 0.5982898335841251,
+      "z_mm": -0.5625045870349399,
+      "yaw_deg": 0.007745540020493991,
+      "length_mm": 0.9241684035159459,
+      "width_mm": 0.2361388333474712,
+      "height_mm": 0.5722504744684886,
       "symmetry_k": 2,
-      "tilt_deg": 0.07924533010479684
+      "tilt_deg": 0.07279806432800029
     }
   ],
   "summary": {
     "num_gt_boxes": 3,
     "num_estimated_boxes": 3,
     "num_matched": 3,
-    "mean_iou": 0.9736697676885003,
-    "mean_camera_translation_mm": 1.9396621252909487,
-    "max_camera_translation_mm": 2.7612264935723916,
-    "mean_camera_rotation_deg": 0.06975616304250376,
-    "max_camera_rotation_deg": 0.10871679461323056,
-    "mean_abs_position_mm": 1.760610166103888,
-    "mean_abs_z_mm": 0.2647368307391618,
-    "mean_abs_yaw_deg": 0.027016975765131217,
-    "mean_abs_length_mm": 1.5764455496480683,
-    "mean_abs_width_mm": 0.28019069691761117,
-    "mean_abs_height_mm": 0.09983433579563901
+    "mean_iou": 0.9904999554772186,
+    "mean_camera_translation_mm": 0.8012021021556979,
+    "max_camera_translation_mm": 1.2872622742867077,
+    "mean_camera_rotation_deg": 0.0269986896026283,
+    "max_camera_rotation_deg": 0.04953352720629363,
+    "mean_abs_position_mm": 0.5628286744340832,
+    "mean_abs_z_mm": 0.31377371350134003,
+    "mean_abs_yaw_deg": 0.011634968442384283,
+    "mean_abs_length_mm": 0.8845234181902768,
+    "mean_abs_width_mm": 0.44213251835946893,
+    "mean_abs_height_mm": 0.3072118072327268
   }
 }

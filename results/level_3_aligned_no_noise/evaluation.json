@@ -7,82 +7,82 @@
     },
     {
       "image": "001",
-      "translation_mm": 1.8320428314989137,
-      "rotation_deg": 0.06048361263821283
+      "translation_mm": 1.1526707299076895,
+      "rotation_deg": 0.044295847384131566
     },
     {
       "image": "002",
-      "translation_mm": 0.45007889024702397,
-      "rotation_deg": 0.05184488138323733
+      "translation_mm": 0.4377761394356078,
+      "rotation_deg": 0.03424485584141587
     },
     {
       "image": "003",
-      "translation_mm": 0.9677545283273166,
-      "rotation_deg": 0.04044774543698147
+      "translation_mm": 0.2893826416988495,
+      "rotation_deg": 0.025680799287252552
     },
     {
       "image": "004",
-      "translation_mm": 2.7599963361301567,
-      "rotation_deg": 0.04072437442032759
+      "translation_mm": 1.422178593449458,
+      "rotation_deg": 0.020009937473337947
     },
     {
       "image": "005",
-      "translation_mm": 2.539767531445454,
-      "rotation_deg": 0.06980648078885089
+      "translation_mm": 1.2220655185998606,
+      "rotation_deg": 0.03257770979332871
     },
     {
       "image": "006",
-      "translation_mm": 2.119169178089822,
-      "rotation_deg": 0.045735644020978135
+      "translation_mm": 1.1364461523586395,
+      "rotation_deg": 0.021422534143659615
     },
     {
       "image": "007",
-      "translation_mm": 2.527487012774866,
-      "rotation_deg": 0.02844431542828197
+      "translation_mm": 1.5052005658961782,
+      "rotation_deg": 0.01615647659857008
     }
   ],
   "boxes": [
     {
       "gt_index": 0,
-      "est_index": 0,
-      "iou": 0.7022147202624223,
-      "position_mm": 51.062647105425455,
-      "z_mm": -0.2664522916574624,
-      "yaw_deg": -0.02396576411723572,
-      "length_mm": -100.03550874070224,
-      "width_mm": 2.1450810205076722,
-      "height_mm": 0.13647583416281917,
+      "est_index": 1,
+      "iou": 0.7054008712597072,
+      "position_mm": 50.851323973892775,
+      "z_mm": -0.38945609316806684,
+      "yaw_deg": -0.013326695651670661,
+      "length_mm": -100.58599171455678,
+      "width_mm": 1.2164258624649538,
+      "height_mm": 0.3605233497182281,
       "symmetry_k": 2,
-      "tilt_deg": 0.0278268329252827
+      "tilt_deg": 0.04707164648713451
     },
     {
       "gt_index": 1,
-      "est_index": 1,
-      "iou": 0.5895974911607847,
-      "position_mm": 50.58816621229613,
-      "z_mm": -0.15546700914596812,
-      "yaw_deg": -0.028477820176135538,
-      "length_mm": 100.97112463946492,
-      "width_mm": 2.075677443528906,
-      "height_mm": 0.17602376657066543,
+      "est_index": 0,
+      "iou": 0.5959510668153687,
+      "position_mm": 49.88340917267393,
+      "z_mm": -0.20692424339473214,
+      "yaw_deg": -0.02010128389650845,
+      "length_mm": 99.76271941154835,
+      "width_mm": 1.1967068314578666,
+      "height_mm": 0.23023154202428397,
       "symmetry_k": 2,
-      "tilt_deg": 0.0278268329252827
+      "tilt_deg": 0.04707164648713451
     }
   ],
   "summary": {
     "num_gt_boxes": 2,
     "num_estimated_boxes": 2,
     "num_matched": 2,
-    "mean_iou": 0.6459061057116036,
-    "mean_camera_translation_mm": 1.6495370385641976,
-    "max_camera_translation_mm": 2.7599963361301567,
-    "mean_camera_rotation_deg": 0.042185881764608774,
-    "max_camera_rotation_deg": 0.06980648078885089,
-    "mean_abs_position_mm": 50.82540665886079,
-    "mean_abs_z_mm": 0.21095965040171527,
-    "mean_abs_yaw_deg": 0.02622179214668563,
-    "mean_abs_length_mm": 100.50331669008358,
-    "mean_abs_width_mm": 2.110379232018289,
-    "mean_abs_height_mm": 0.1562498003667423
+    "mean_iou": 0.6506759690375379,
+    "mean_camera_translation_mm": 0.895715042668289,
+    "max_camera_translation_mm": 1.5052005658961782,
+    "mean_camera_rotation_deg": 0.02429852006521204,
+    "max_camera_rotation_deg": 0.044295847384131566,
+    "mean_abs_position_mm": 50.36736657328335,
+    "mean_abs_z_mm": 0.2981901682813995,
+    "mean_abs_yaw_deg": 0.016713989774089555,
+    "mean_abs_length_mm": 100.17435556305256,
+    "mean_abs_width_mm": 1.2065663469614103,
+    "mean_abs_height_mm": 0.29537744587125603
   }
 }

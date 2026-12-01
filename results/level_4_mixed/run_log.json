@@ -1,30 +1,30 @@
 {
   "scene": "/home/lucky/SAVI_26-27/Trabalho1/simulator/scenes/level_4_mixed",
   "num_boxes": 4,
-  "total_seconds": 54.32,
+  "total_seconds": 49.56,
   "stages": [
     {
       "name": "registration",
       "ok": true,
-      "seconds": 37.646,
+      "seconds": 36.844,
       "error": ""
     },
     {
       "name": "segmentation",
       "ok": true,
-      "seconds": 2.799,
+      "seconds": 2.229,
       "error": ""
     },
     {
       "name": "bbox",
       "ok": true,
-      "seconds": 0.218,
+      "seconds": 0.227,
       "error": ""
     },
     {
       "name": "fitting",
       "ok": true,
-      "seconds": 13.586,
+      "seconds": 10.207,
       "error": ""
     }
   ],

@@ -60,6 +60,10 @@ Código: `saviboxes/registration.py`. Parâmetros: `RegistrationParams` em `savi
 | FPFH + ICP **colorido** | 3–10 mm e ~0.1° por par | a cor resolve a ambiguidade geométrica |
 | Escolher o candidato pelo *fitness* do Open3D | escolhe o candidato que deslizou | o candidato errado tem o mesmo fitness geométrico |
 | Escolher pelo *score* com cor | escolhe sempre o certo | um candidato que deslizou tem a geometria certa mas as cores trocadas |
+| `lambda_geometric` do ICP colorido = 0.968 (Open3D) | 5–12 mm por par com ruído | a cor está ~0.7 px desalinhada da profundidade e puxa a translação; com 0.99 o erro médio das câmaras desce (ex.: 11.4 → 7.7 mm na `level_4_mixed`); com 0.999 a geometria volta a deslizar |
+| Aceitar pares com *score* ≥ 0.10 | um par errado (0.7 m) foi aceite com 0.13 | os pares certos têm 0.26–0.46 e os errados ≤ 0.14: limiar = 0.18 |
+| Par rejeitado (`level_3_three`, 0 ← 1: FPFH e SIFT falham sempre) | a câmara 1 ficava ligada pelo caminho mais longo do anel, sem fecho de ciclo: 13.9 mm de erro médio | nova tentativa só com ICP, a partir da composição do resto do anel (0 → 7 → … → 1): 3.5 mm nesse par, 8.4 mm de média |
+| Arestas extra a dois passos (0-2, 1-3, …) no grafo | +60% de tempo, erro igual ou ligeiramente pior | desligadas (`skip_one_edges`), ficam como opção |
 
 ### Resultados (erro das câmaras em relação ao ground truth)
 

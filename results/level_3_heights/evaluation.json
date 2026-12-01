@@ -7,82 +7,82 @@
     },
     {
       "image": "001",
-      "translation_mm": 1.6953539754176892,
-      "rotation_deg": 0.1442780126058754
+      "translation_mm": 3.8627835723248283,
+      "rotation_deg": 0.3167751988565448
     },
     {
       "image": "002",
-      "translation_mm": 4.500420429246737,
-      "rotation_deg": 0.10824508400588163
+      "translation_mm": 3.481968736741549,
+      "rotation_deg": 0.269772914104239
     },
     {
       "image": "003",
-      "translation_mm": 6.822130966269911,
-      "rotation_deg": 0.10605644065951783
+      "translation_mm": 6.600593634377108,
+      "rotation_deg": 0.24797563362184016
     },
     {
       "image": "004",
-      "translation_mm": 10.23429000820815,
-      "rotation_deg": 0.20580658244367772
+      "translation_mm": 9.054330213464679,
+      "rotation_deg": 0.2946147920978843
     },
     {
       "image": "005",
-      "translation_mm": 12.711248576519209,
-      "rotation_deg": 0.1721088362180489
+      "translation_mm": 10.729484031743182,
+      "rotation_deg": 0.2111284543670001
     },
     {
       "image": "006",
-      "translation_mm": 8.803643848222816,
-      "rotation_deg": 0.12277265292599289
+      "translation_mm": 7.096405043645543,
+      "rotation_deg": 0.12423698936035263
     },
     {
       "image": "007",
-      "translation_mm": 1.7545131312881925,
-      "rotation_deg": 0.07665211200655489
+      "translation_mm": 3.8114740756799073,
+      "rotation_deg": 0.023151888099823378
     }
   ],
   "boxes": [
     {
       "gt_index": 0,
       "est_index": 1,
-      "iou": 0.9392441800319807,
-      "position_mm": 4.365732201881227,
-      "z_mm": -0.3594593911981081,
-      "yaw_deg": -0.02265742603384524,
-      "length_mm": 9.903799376583367,
-      "width_mm": 5.290915488924853,
-      "height_mm": -0.12633719870436266,
+      "iou": 0.9273909074370286,
+      "position_mm": 3.9226352591309013,
+      "z_mm": 0.0447373579566257,
+      "yaw_deg": -0.12781547142620298,
+      "length_mm": 9.271077800276306,
+      "width_mm": 9.106490126931238,
+      "height_mm": -0.09011642525030839,
       "symmetry_k": 2,
-      "tilt_deg": 0.08145175067683987
+      "tilt_deg": 0.052918390952448664
     },
     {
       "gt_index": 1,
       "est_index": 0,
-      "iou": 0.9482244803342667,
-      "position_mm": 1.9878583522644366,
-      "z_mm": -0.19785683692943867,
-      "yaw_deg": 0.0017314822700313925,
-      "length_mm": -3.6847146990339477,
-      "width_mm": 5.033151049161383,
-      "height_mm": 0.5720722184908988,
+      "iou": 0.9427994058716821,
+      "position_mm": 1.6404630073940931,
+      "z_mm": -0.11425996221729046,
+      "yaw_deg": -0.057673266280204416,
+      "length_mm": -2.28084392114844,
+      "width_mm": 7.6161239991668905,
+      "height_mm": 0.44023240558625776,
       "symmetry_k": 2,
-      "tilt_deg": 0.08145175067683987
+      "tilt_deg": 0.052918390952448664
     }
   ],
   "summary": {
     "num_gt_boxes": 2,
     "num_estimated_boxes": 2,
     "num_matched": 2,
-    "mean_iou": 0.9437343301831237,
-    "mean_camera_translation_mm": 5.815200116896592,
-    "max_camera_translation_mm": 12.711248576519209,
-    "mean_camera_rotation_deg": 0.11698996510819366,
-    "max_camera_rotation_deg": 0.20580658244367772,
-    "mean_abs_position_mm": 3.1767952770728316,
-    "mean_abs_z_mm": 0.2786581140637734,
-    "mean_abs_yaw_deg": 0.012194454151938316,
-    "mean_abs_length_mm": 6.7942570378086575,
-    "mean_abs_width_mm": 5.162033269043118,
-    "mean_abs_height_mm": 0.34920470859763075
+    "mean_iou": 0.9350951566543553,
+    "mean_camera_translation_mm": 5.579629913497103,
+    "max_camera_translation_mm": 10.729484031743182,
+    "mean_camera_rotation_deg": 0.18595698381346054,
+    "max_camera_rotation_deg": 0.3167751988565448,
+    "mean_abs_position_mm": 2.781549133262497,
+    "mean_abs_z_mm": 0.07949866008695808,
+    "mean_abs_yaw_deg": 0.0927443688532037,
+    "mean_abs_length_mm": 5.775960860712373,
+    "mean_abs_width_mm": 8.361307063049065,
+    "mean_abs_height_mm": 0.26517441541828307
   }
 }

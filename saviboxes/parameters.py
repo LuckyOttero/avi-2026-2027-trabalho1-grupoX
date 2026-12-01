@@ -63,6 +63,8 @@ class RegistrationParams:
     # Refinamento (ICP colorido, multi-escala)
     icp_distance_factor: float = 1.5              # distância máxima de correspondência = fator × voxel
     icp_max_iterations: tuple = (30, 20, 10)      # iterações por escala (mesma ordem de icp_voxel_sizes)
+    icp_lambda_geometric: float = 0.99            # ICP colorido: peso da geometria (o resto é a cor).
+                                                  # 0.968 (Open3D) enviesa com a cor desalinhada; 0.999 desliza
 
     # Escolha do melhor candidato e aceitação de um par.
     # Os candidatos são gerados um a um; quando dois, depois do ICP grosseiro,
@@ -70,10 +72,13 @@ class RegistrationParams:
     candidates_agreement_mm: float = 20.0
     candidates_agreement_deg: float = 1.0
     score_max_color_difference: float = 0.1       # diferença máxima por canal RGB (0-1) para contar o ponto
-    min_pair_score: float = 0.1                   # pares com score menor são rejeitados
+    min_pair_score: float = 0.18                  # pares com score menor são rejeitados
 
     # Combinação dos pares: "pose_graph" (com fecho do ciclo) ou "chain" (só encadear)
     method: str = "pose_graph"
+    retry_rejected_from_loop: bool = True         # par rejeitado: nova tentativa a partir do resto do anel
+    skip_one_edges: bool = False                  # arestas extra a dois passos (0-2, 1-3, ...) no grafo
+                                                  # (testado: +60% de tempo, sem ganho de precisão)
     pose_graph_edge_prune_threshold: float = 0.25
     seed: int = 0                                 # semente do RANSAC (resultados reprodutíveis)
 

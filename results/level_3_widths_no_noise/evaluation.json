@@ -7,82 +7,82 @@
     },
     {
       "image": "001",
-      "translation_mm": 1.4958210746660388,
-      "rotation_deg": 0.05424580043691582
+      "translation_mm": 1.032655540855115,
+      "rotation_deg": 0.04168164749043484
     },
     {
       "image": "002",
-      "translation_mm": 0.48100090253273214,
-      "rotation_deg": 0.05252617285053646
+      "translation_mm": 0.4266368664402215,
+      "rotation_deg": 0.034017665777886105
     },
     {
       "image": "003",
-      "translation_mm": 1.0166979207906326,
-      "rotation_deg": 0.038007302304393656
+      "translation_mm": 0.25402366848363794,
+      "rotation_deg": 0.0228169430459271
     },
     {
       "image": "004",
-      "translation_mm": 2.486406629872409,
-      "rotation_deg": 0.03586801616661187
+      "translation_mm": 1.2835465545140774,
+      "rotation_deg": 0.01654531864841924
     },
     {
       "image": "005",
-      "translation_mm": 2.3044068083519655,
-      "rotation_deg": 0.06789432458217665
+      "translation_mm": 1.0641038722619574,
+      "rotation_deg": 0.030670906131804718
     },
     {
       "image": "006",
-      "translation_mm": 1.849943989196256,
-      "rotation_deg": 0.04623483901063251
+      "translation_mm": 0.9884192045484196,
+      "rotation_deg": 0.021885075427150708
     },
     {
       "image": "007",
-      "translation_mm": 1.8249566867019857,
-      "rotation_deg": 0.031302780572036934
+      "translation_mm": 1.1745002120004808,
+      "rotation_deg": 0.016338316347234597
     }
   ],
   "boxes": [
     {
       "gt_index": 0,
       "est_index": 1,
-      "iou": 0.9844566547239147,
-      "position_mm": 1.0969648829379408,
-      "z_mm": -0.32519295973505724,
-      "yaw_deg": -0.035968487457466836,
-      "length_mm": 0.9851064148583277,
-      "width_mm": 1.829107800908364,
-      "height_mm": 0.12352829168299495,
+      "iou": 0.9914506072405992,
+      "position_mm": 0.5726531925765543,
+      "z_mm": -0.24311467718175772,
+      "yaw_deg": -0.0232079945984367,
+      "length_mm": 0.4537474985684131,
+      "width_mm": 1.038395974467199,
+      "height_mm": 0.20076972740373789,
       "symmetry_k": 2,
-      "tilt_deg": 0.039013376107465664
+      "tilt_deg": 0.02683415721948575
     },
     {
       "gt_index": 1,
       "est_index": 0,
-      "iou": 0.9714125814509115,
-      "position_mm": 1.4194277184543007,
-      "z_mm": -0.17588407628486846,
-      "yaw_deg": -0.01534333086794959,
-      "length_mm": -1.9354466227823885,
-      "width_mm": 1.813043081336299,
-      "height_mm": 0.12207597283786509,
+      "iou": 0.9777860106414472,
+      "position_mm": 1.224672696992974,
+      "z_mm": -0.1294831286346998,
+      "yaw_deg": -0.0076884054431900495,
+      "length_mm": -2.316416538854588,
+      "width_mm": 1.0410283150993767,
+      "height_mm": 0.13344412558727314,
       "symmetry_k": 2,
-      "tilt_deg": 0.039013376107465664
+      "tilt_deg": 0.02683415721948575
     }
   ],
   "summary": {
     "num_gt_boxes": 2,
     "num_estimated_boxes": 2,
     "num_matched": 2,
-    "mean_iou": 0.9779346180874131,
-    "mean_camera_translation_mm": 1.432404251514006,
-    "max_camera_translation_mm": 2.486406629872409,
-    "mean_camera_rotation_deg": 0.04075990449041299,
-    "max_camera_rotation_deg": 0.06789432458217665,
-    "mean_abs_position_mm": 1.2581963006961208,
-    "mean_abs_z_mm": 0.25053851800996285,
-    "mean_abs_yaw_deg": 0.025655909162708213,
-    "mean_abs_length_mm": 1.4602765188203581,
-    "mean_abs_width_mm": 1.8210754411223316,
-    "mean_abs_height_mm": 0.12280213226043002
+    "mean_iou": 0.9846183089410232,
+    "mean_camera_translation_mm": 0.7779857398879924,
+    "max_camera_translation_mm": 1.2835465545140774,
+    "mean_camera_rotation_deg": 0.02299448410860716,
+    "max_camera_rotation_deg": 0.04168164749043484,
+    "mean_abs_position_mm": 0.8986629447847642,
+    "mean_abs_z_mm": 0.18629890290822876,
+    "mean_abs_yaw_deg": 0.015448200020813374,
+    "mean_abs_length_mm": 1.3850820187115005,
+    "mean_abs_width_mm": 1.0397121447832878,
+    "mean_abs_height_mm": 0.16710692649550551
   }
 }

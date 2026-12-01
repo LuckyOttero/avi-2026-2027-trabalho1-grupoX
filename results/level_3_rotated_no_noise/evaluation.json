@@ -7,82 +7,82 @@
     },
     {
       "image": "001",
-      "translation_mm": 1.1597472046309543,
-      "rotation_deg": 0.05031689154495037
+      "translation_mm": 0.8101843844130092,
+      "rotation_deg": 0.038511053855729296
     },
     {
       "image": "002",
-      "translation_mm": 0.8092590782992839,
-      "rotation_deg": 0.0520931290436074
+      "translation_mm": 0.43714081550609385,
+      "rotation_deg": 0.030934499492855816
     },
     {
       "image": "003",
-      "translation_mm": 1.3440562953995454,
-      "rotation_deg": 0.03525290906877489
+      "translation_mm": 0.4668812256822845,
+      "rotation_deg": 0.019322033987819905
     },
     {
       "image": "004",
-      "translation_mm": 2.560371992414768,
-      "rotation_deg": 0.04109671037897847
+      "translation_mm": 1.1264690731712483,
+      "rotation_deg": 0.017036720538884324
     },
     {
       "image": "005",
-      "translation_mm": 2.4903958383910783,
-      "rotation_deg": 0.0728355840336941
+      "translation_mm": 1.0349507888745941,
+      "rotation_deg": 0.03309752789574001
     },
     {
       "image": "006",
-      "translation_mm": 1.9509859951600947,
-      "rotation_deg": 0.050038404298826035
+      "translation_mm": 0.8627710173222929,
+      "rotation_deg": 0.022866420149685793
     },
     {
       "image": "007",
-      "translation_mm": 1.6779751570273165,
-      "rotation_deg": 0.030391799106051078
+      "translation_mm": 0.9863220369368789,
+      "rotation_deg": 0.016279115195660988
     }
   ],
   "boxes": [
     {
       "gt_index": 0,
       "est_index": 1,
-      "iou": 0.97992696188752,
-      "position_mm": 1.1934491925890907,
-      "z_mm": -0.2608328570978119,
-      "yaw_deg": -0.021014185004872843,
-      "length_mm": 0.41339334017270746,
-      "width_mm": 2.1785104619945206,
-      "height_mm": 0.11376927746553633,
+      "iou": 0.9908896929886795,
+      "position_mm": 0.3731909195988298,
+      "z_mm": -0.12535142989832104,
+      "yaw_deg": 0.021334767073312833,
+      "length_mm": 0.08161525928990221,
+      "width_mm": 1.2427026665421115,
+      "height_mm": 0.10470930007289159,
       "symmetry_k": 2,
-      "tilt_deg": 0.04770503607987432
+      "tilt_deg": 0.021253519860849394
     },
     {
       "gt_index": 1,
       "est_index": 0,
-      "iou": 0.9871893666449691,
-      "position_mm": 0.4085024531467073,
-      "z_mm": -0.03739060148011397,
-      "yaw_deg": -0.0873456553031815,
-      "length_mm": 1.0799390753313265,
-      "width_mm": 1.2049681717726246,
-      "height_mm": 0.07407668994333094,
+      "iou": 0.9914618921554671,
+      "position_mm": 0.2462649916494049,
+      "z_mm": -0.020054298415270178,
+      "yaw_deg": 0.010895533561551929,
+      "length_mm": 0.7185936900829804,
+      "width_mm": 0.787692138178947,
+      "height_mm": 0.0604140076152504,
       "symmetry_k": 2,
-      "tilt_deg": 0.04770503607987432
+      "tilt_deg": 0.021253519860849394
     }
   ],
   "summary": {
     "num_gt_boxes": 2,
     "num_estimated_boxes": 2,
     "num_matched": 2,
-    "mean_iou": 0.9835581642662445,
-    "mean_camera_translation_mm": 1.4990989451653838,
-    "max_camera_translation_mm": 2.560371992414768,
-    "mean_camera_rotation_deg": 0.041503178434360286,
-    "max_camera_rotation_deg": 0.0728355840336941,
-    "mean_abs_position_mm": 0.8009758228678989,
-    "mean_abs_z_mm": 0.14911172928896294,
-    "mean_abs_yaw_deg": 0.05417992015402717,
-    "mean_abs_length_mm": 0.746666207752017,
-    "mean_abs_width_mm": 1.6917393168835726,
-    "mean_abs_height_mm": 0.09392298370443364
+    "mean_iou": 0.9911757925720732,
+    "mean_camera_translation_mm": 0.7155899177383038,
+    "max_camera_translation_mm": 1.1264690731712483,
+    "mean_camera_rotation_deg": 0.022255921389547018,
+    "max_camera_rotation_deg": 0.038511053855729296,
+    "mean_abs_position_mm": 0.30972795562411737,
+    "mean_abs_z_mm": 0.07270286415679561,
+    "mean_abs_yaw_deg": 0.01611515031743238,
+    "mean_abs_length_mm": 0.4001044746864413,
+    "mean_abs_width_mm": 1.0151974023605292,
+    "mean_abs_height_mm": 0.08256165384407099
   }
 }
