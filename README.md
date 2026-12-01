@@ -13,6 +13,11 @@ pip install -r requirements.txt
 ./main.py --scene <pasta_da_cena> --num_boxes 3
 ./main.py --scene <pasta_da_cena> --num_boxes 3 --output results/minha_cena/result.json
 
+# Configuração rápida, para testar alterações (~metade do tempo, IoU ~0.03-0.05 mais baixo).
+# No dia da apresentação usar a configuração normal (sem --params).
+./main.py --scene <pasta_da_cena> --num_boxes 3 --params params/rapido.json
+./run_all_scenes.py --scenes_dir <pasta> --num_boxes_from_config --evaluate --only level_4 --params params/rapido.json
+
 # Avaliação contra o ground truth (só nas cenas de desenvolvimento)
 ./evaluate.py --scene <pasta_da_cena> [--result <result.json>] [--save avaliacao.json]
 
@@ -63,6 +68,7 @@ Código: `saviboxes/registration.py`. Parâmetros: `RegistrationParams` em `savi
 | `lambda_geometric` do ICP colorido = 0.968 (Open3D) | 5–12 mm por par com ruído | a cor está ~0.7 px desalinhada da profundidade e puxa a translação; com 0.99 o erro médio das câmaras desce (ex.: 11.4 → 7.7 mm na `level_4_mixed`); com 0.999 a geometria volta a deslizar |
 | Aceitar pares com *score* ≥ 0.10 | um par errado (0.7 m) foi aceite com 0.13 | os pares certos têm 0.26–0.46 e os errados ≤ 0.14: limiar = 0.18 |
 | Par rejeitado (`level_3_three`, 0 ← 1: FPFH e SIFT falham sempre) | a câmara 1 ficava ligada pelo caminho mais longo do anel, sem fecho de ciclo: 13.9 mm de erro médio | nova tentativa só com ICP, a partir da composição do resto do anel (0 → 7 → … → 1): 3.5 mm nesse par, 8.4 mm de média |
+| (custo do ponto anterior) | com `lambda_geometric` = 0.99 a rotação das câmaras piora ligeiramente (ex.: 0.07° → 0.17° na `level_1`) | troca aceite: a translação melhora mais, e o IoU médio das cenas com ruído sobe (+0.01; +0.08 na `level_3_three`) |
 | Arestas extra a dois passos (0-2, 1-3, …) no grafo | +60% de tempo, erro igual ou ligeiramente pior | desligadas (`skip_one_edges`), ficam como opção |
 
 ### Resultados (erro das câmaras em relação ao ground truth)
@@ -204,6 +210,7 @@ evaluation/          AVALIAÇÃO
 analysis/            estudos para as questões "A analisar"
 scene_configs/       configurações das cenas extra (empilhadas, três caixas, Nível 4 misto)
 docs/                imagens do README
+params/              conjuntos de parâmetros (ex.: rapido.json, para testes)
 tests/               testes (avaliação, main, runner, registo, separação estimação/avaliação)
 results/             result.json de cada cena
 ```

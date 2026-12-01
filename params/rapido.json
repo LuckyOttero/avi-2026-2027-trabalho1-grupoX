@@ -1,0 +1,10 @@
+{
+  "registration": {
+    "icp_voxel_sizes": [0.04, 0.02],
+    "icp_max_iterations": [30, 20]
+  },
+  "fitting": {
+    "seam_angle_step_deg": 15.0,
+    "seam_quantiles": 9
+  }
+}
