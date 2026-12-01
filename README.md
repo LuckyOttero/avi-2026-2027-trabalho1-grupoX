@@ -37,6 +37,9 @@ SAVI_SCENES_DIR=~/SAVI_26-27/Trabalho1/simulator/scenes python -m pytest -v
 # Segmentação: precisão/recall (poses verdadeiras ou estimadas) e visualização
 ./analysis/segmentation_study.py --scenes_dir <pasta> [--poses result] [--show]
 
+# Nível 4: (a) cor + bbox, (b) cor + ajuste, (c) cor na função objetivo, com cores erradas
+./analysis/color_study.py --scenes_dir <pasta>
+
 # Ajuste: bounding box vs otimização (tabelas por nível), evolução do ajuste, casos impossíveis
 ./analysis/fitting_study.py --scenes_dir <pasta> [--poses result] [--only <cena> --show]
 ./analysis/seam_scan.py --scenes_dir <pasta>
@@ -184,7 +187,29 @@ No Nível 3, todas as cenas resolúveis ficam entre 0.98 e 1.00 (heights, widths
 
 ### Nível 4: cor
 
-Implementadas: separar os pontos pela cor e depois (a) aplicar a bounding box a cada conjunto (IoU 0.88) ou (b) ajustar as caixas, com o ajuste conjunto (IoU 0.99). **Por fazer:** (c) pôr a cor na função objetivo e comparar a robustez com pontos de cor errada.
+Três maneiras de usar a cor (`./analysis/color_study.py`):
+
+- **(a)** separar os pontos pela cor na segmentação e aplicar a bounding box a cada conjunto;
+- **(b)** separar os pontos pela cor e ajustar as caixas (o pipeline usa esta);
+- **(c)** não separar pela cor e pôr a cor na função objetivo (`fitting.use_color`). Cada caixa recebe uma das cores dominantes do grupo (k-means na cromaticidade, associação pelo algoritmo húngaro). O resíduo de cada ponto passa a ser √(d_geom² + (w · d_cor)²): **cada ponto escolhe a caixa que melhor explica a sua posição e a sua cor**.
+
+**Como pesar os erros geométricos e os de cor (Parte 06, Ex. 3)?** Os dois entram no **mesmo** resíduo por ponto, combinados por soma de quadrados. Assim cada ponto conta uma vez e nenhum dos termos é afogado pelo número de resíduos do outro. O peso w (m por unidade de cromaticidade) converte cor em distância. Com w = 0.2, o ruído de cor de um ponto (~0.01–0.03) vale 2–6 mm, a mesma ordem do ruído geométrico, e a diferença entre duas caixas de cores distintas (≥ 0.3) vale ≥ 6 cm. Com w entre 0.05 e 0.2 o resultado foi o mesmo (IoU 0.98–0.99 na `level_4_mixed`).
+
+**Qual é a mais robusta quando alguns pontos têm a cor errada?** Uma fração dos pontos à volta da mesa recebe a cor de outro ponto dessa zona (de outra caixa ou da mesa). IoU 3D médio, com as poses verdadeiras (`level_4`, `level_4_mixed`, `level_4_no_noise`):
+
+| Cores erradas | (a) cor + bbox | (b) cor + ajuste | (c) cor na função objetivo |
+|---|---|---|---|
+| 0% | 0.88 | **0.99** | **0.99** |
+| 5% | 0.79 | 0.87 | **0.99** |
+| 10% | 0.79 | 0.87 | **0.90** |
+| 20% | 0.75 | 0.80 | **0.81** |
+
+- (a) é a pior: a bounding box alarga-se para conter cada ponto mal colorido.
+- (b) toma uma decisão "tudo ou nada" na segmentação. Basta 5% de cores erradas para o k-means de cores separar mal a cena mista (IoU 0.63), e o ajuste já não recupera.
+- (c) decide ponto a ponto: um ponto com a cor errada mas no sítio certo continua perto da sua caixa, e a loss robusta limita o seu peso. É a mais robusta.
+- Um detalhe que fez a diferença: na estimativa inicial de (c) só contam os pontos de cor inequívoca. Sombras e fronteiras têm cores intermédias que alargavam as caixas iniciais (IoU 0.15–0.58 → 0.98–0.99 na `level_4_mixed`).
+
+**Porque é que o pipeline continua a usar (b)?** Sem cores erradas, (b) e (c) dão o mesmo resultado nas cenas do simulador. (c) foi menos testada, é mais sensível à aleatoriedade da segmentação, e num grupo de caixas da mesma cor (Nível 3) o k-means de cores inventaria cores "diferentes" a partir do ruído e da iluminação. Com dados reais, com mais cores erradas, (c) seria a escolha.
 
 ## Estrutura
 

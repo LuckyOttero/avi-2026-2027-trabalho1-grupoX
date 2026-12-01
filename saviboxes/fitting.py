@@ -28,6 +28,11 @@ Função objetivo (scipy.optimize.least_squares)
   fixo (não é um parâmetro): a face de baixo nunca é vista, e com z livre a
   caixa poderia subir ou descer sem custo.
 
+Cor na função objetivo (opção fitting.use_color; Nível 4, abordagem (c))
+  Cada caixa recebe uma das cores dominantes do grupo e o resíduo de cada
+  ponto passa a ser √(d_geométrica² + (color_weight · d_cor)²): o ponto escolhe
+  a caixa que melhor explica a sua posição E a sua cor.
+
 Robustez
   loss = "soft_l1" (Parte 06, Ex. 5): resíduos maiores do que f_scale pesam
   linearmente e não ao quadrado, por isso uns poucos pontos errados (flying
@@ -67,6 +72,7 @@ class FitResult:
     initialization: str                          # que estimativa inicial ganhou
     history: list = field(default_factory=list)  # [[BoxParams]] ao longo da otimização
     seconds: float = 0.0
+    box_chroma: object = None                    # cor (cromaticidade) de cada caixa, se use_color
 
 
 # ---------------------------------------------------------------------------
@@ -239,9 +245,16 @@ class BoxFittingProblem:
     pela cor, no Nível 4) também não podem ocupar o mesmo espaço.
     """
 
-    def __init__(self, points, initial_boxes, params, point_groups=None, box_groups=None):
+    def __init__(self, points, initial_boxes, params, point_groups=None, box_groups=None,
+                 point_chroma=None, box_chroma=None):
         self.points = points
         self.params = params
+        # Termo de cor (Nível 4, abordagem (c)): distância de cor ponto-caixa, em metros
+        # equivalentes. Não depende dos parâmetros geométricos, por isso calcula-se uma vez.
+        self.color_distance = None
+        if point_chroma is not None and box_chroma is not None:
+            self.color_distance = params.color_weight * np.linalg.norm(
+                point_chroma[None, :, :] - np.asarray(box_chroma)[:, None, :], axis=2)
         self.full = boxes_to_vector(initial_boxes)
         n_boxes = len(initial_boxes)
         point_groups = np.zeros(len(points), int) if point_groups is None else np.asarray(point_groups)
@@ -285,11 +298,17 @@ class BoxFittingProblem:
             upper += [np.inf, np.inf, np.inf, np.inf] + [p.max_dimension] * 3
         return np.array(lower)[self.mask], np.array(upper)[self.mask]
 
+    def box_row(self, k, box):
+        """Distância de todos os pontos à caixa k (geométrica, ou combinada com a cor)."""
+        d = distance_to_box_surface(self.points, box)
+        if self.color_distance is not None:
+            d = np.sqrt(d ** 2 + self.color_distance[k] ** 2)
+        d[self.forbidden[k]] = np.inf
+        return d
+
     def distance_matrix(self, boxes):
         """D[k, i] = distância do ponto i à caixa k (infinita se forem de grupos diferentes)."""
-        D = np.stack([distance_to_box_surface(self.points, b) for b in boxes])
-        D[self.forbidden] = np.inf
-        return D
+        return np.stack([self.box_row(k, b) for k, b in enumerate(boxes)])
 
     def assemble(self, boxes, D):
         """Vetor de resíduos a partir das caixas e da matriz de distâncias."""
@@ -334,16 +353,17 @@ class BoxFittingProblem:
             perturbed[col] += step
             boxes_k = self.boxes(perturbed)
             D_k = D.copy()
-            D_k[k] = distance_to_box_surface(self.points, boxes_k[k])
-            D_k[k][self.forbidden[k]] = np.inf
+            D_k[k] = self.box_row(k, boxes_k[k])
             J[:, col] = (self.assemble(boxes_k, D_k) - r0) / step
         return J
 
 
-def optimize_boxes(points, initial_boxes, params, point_groups=None, box_groups=None):
+def optimize_boxes(points, initial_boxes, params, point_groups=None, box_groups=None,
+                   point_chroma=None, box_chroma=None):
     """least_squares a partir de `initial_boxes`. Devolve (caixas, custo, histórico)."""
     from scipy.optimize import least_squares
-    problem = BoxFittingProblem(points, initial_boxes, params, point_groups, box_groups)
+    problem = BoxFittingProblem(points, initial_boxes, params, point_groups, box_groups,
+                                point_chroma, box_chroma)
     lower, upper = problem.bounds()
     x0 = np.clip(problem.initial_vector(), lower, upper)
     # x_scale="jac": os parâmetros têm escalas muito diferentes (metros e radianos);
@@ -354,9 +374,9 @@ def optimize_boxes(points, initial_boxes, params, point_groups=None, box_groups=
     return problem.boxes(result.x), float(result.cost), problem.history
 
 
-def initial_cost(points, boxes, params):
+def initial_cost(points, boxes, params, point_chroma=None, box_chroma=None):
     """Custo das caixas SEM otimizar: serve para ordenar as estimativas iniciais."""
-    problem = BoxFittingProblem(points, boxes, params)
+    problem = BoxFittingProblem(points, boxes, params, point_chroma=point_chroma, box_chroma=box_chroma)
     return robust_cost(problem.residuals(problem.initial_vector()), params)
 
 
@@ -487,11 +507,57 @@ def candidate_initializations(points, num_boxes, params):
     return candidates
 
 
-def voxel_downsample(points, voxel):
+def voxel_downsample(points, voxel, return_indices=False):
     """Um ponto por voxel (o primeiro), em numpy: rápido e sem converter para Open3D."""
     keys = np.floor(points / voxel).astype(np.int64)
     _, first = np.unique(keys, axis=0, return_index=True)
-    return points[np.sort(first)]
+    first = np.sort(first)
+    return first if return_indices else points[first]
+
+
+# ---------------------------------------------------------------------------
+# Cor (Nível 4, abordagem (c))
+# ---------------------------------------------------------------------------
+
+def color_centers(chroma, num_boxes, seed=0):
+    """As `num_boxes` cores dominantes do grupo (k-means na cromaticidade)."""
+    from scipy.cluster.vq import kmeans2
+    if num_boxes == 1:
+        return np.median(chroma, axis=0, keepdims=True)
+    centers, _ = kmeans2(chroma, num_boxes, seed=seed, minit="++")
+    return centers
+
+
+def match_colors(points, chroma, boxes, centers):
+    """Dá a cada caixa uma das cores dominantes (algoritmo húngaro).
+
+    Cada ponto vai para a caixa geometricamente mais próxima; a cor média dos
+    pontos de cada caixa é comparada com as cores dominantes e a associação
+    caixa <-> cor minimiza a soma das diferenças.
+    """
+    from scipy.optimize import linear_sum_assignment
+    _, owner = point_residuals(points, boxes)
+    means = np.array([chroma[owner == k].mean(axis=0) if np.any(owner == k) else chroma.mean(axis=0)
+                      for k in range(len(boxes))])
+    cost = np.linalg.norm(means[:, None, :] - centers[None, :, :], axis=2)
+    rows, cols = linear_sum_assignment(cost)
+    assigned = np.empty_like(means)
+    assigned[rows] = centers[cols]
+    return assigned
+
+
+def color_candidates(points, chroma, centers, params):
+    """Estimativa inicial da cor: cada ponto vai para a cor dominante mais próxima.
+
+    Só contam os pontos de cor inequívoca (a menos de color_init_max_distance da
+    sua cor dominante): sombras e fronteiras entre caixas têm cores intermédias e
+    alargariam as caixas iniciais.
+    """
+    distances = np.linalg.norm(chroma[:, None, :] - centers[None, :, :], axis=2)
+    labels = np.argmin(distances, axis=1)
+    labels[distances.min(axis=1) > params.color_init_max_distance] = -1
+    boxes = boxes_from_labels(points, labels, len(centers), params)
+    return [("color", boxes)] if boxes else []
 
 
 def all_on_table(boxes, params):
@@ -621,19 +687,39 @@ def diverse_ranking(candidates, costs):
     return [candidates[k] for k in first + rest]
 
 
-def fit_group(points, num_boxes, params):
+def fit_group(points, num_boxes, params, colors=None):
     """Ajusta `num_boxes` caixas a um grupo de pontos (no referencial da mesa).
 
     1. Gera muitas estimativas iniciais e ordena-as pelo custo sem otimizar
        (barato), com os pontos mais reduzidos;
     2. otimiza só as melhores (top_candidates), com pelo menos uma de cada família;
     3. escolhe o resultado (choose_result).
+    Com params.use_color e `colors` (RGB dos pontos), a cor entra na função
+    objetivo: cada caixa recebe uma das cores dominantes do grupo.
     """
+    from saviboxes.segmentation import chromaticity
     start = time.perf_counter()
-    points = voxel_downsample(points, params.voxel_size)
-    coarse = voxel_downsample(points, 2 * params.voxel_size)
+    keep = voxel_downsample(points, params.voxel_size, return_indices=True)
+    points = points[keep]
+    chroma = chromaticity(colors[keep]) if (params.use_color and colors is not None) else None
+    keep_coarse = voxel_downsample(points, 2 * params.voxel_size, return_indices=True)
+    coarse = points[keep_coarse]
+
     candidates = candidate_initializations(coarse, num_boxes, params)
-    ranked = diverse_ranking(candidates, [initial_cost(coarse, boxes, params) for _, boxes in candidates])
+    centers = None
+    if chroma is not None:
+        centers = color_centers(chroma, num_boxes)
+        candidates += color_candidates(coarse, chroma[keep_coarse], centers, params)
+
+    def box_colors(boxes):
+        return None if centers is None else match_colors(coarse, chroma[keep_coarse], boxes, centers)
+
+    coarse_chroma = None if chroma is None else chroma[keep_coarse]
+    colors_of = [box_colors(boxes) for _, boxes in candidates]
+    costs = [initial_cost(coarse, boxes, params, coarse_chroma, c)
+             for (_, boxes), c in zip(candidates, colors_of)]
+    color_by_name = {name: c for (name, _), c in zip(candidates, colors_of)}
+    ranked = diverse_ranking(candidates, costs)
 
     # Otimiza pela ordem do custo inicial até ter `top_candidates` soluções não
     # degeneradas (no máximo MAX_ATTEMPTS_FACTOR vezes mais tentativas).
@@ -641,10 +727,12 @@ def fit_group(points, num_boxes, params):
     wanted = max(params.top_candidates, families)
     results, valid = [], 0
     for name, initial in ranked[:MAX_ATTEMPTS_FACTOR * wanted]:
-        boxes, cost, history = optimize_boxes(points, initial, params)
+        box_chroma = color_by_name[name]
+        boxes, cost, history = optimize_boxes(points, initial, params,
+                                              point_chroma=chroma, box_chroma=box_chroma)
         degenerate = is_degenerate(points, boxes, params)
         log.debug("  arranque %s: custo %.4f%s", name, cost, " (degenerada)" if degenerate else "")
-        results.append(FitResult(boxes, cost, name, [initial] + history))
+        results.append(FitResult(boxes, cost, name, [initial] + history, box_chroma=box_chroma))
         valid += not degenerate
         if valid >= wanted:
             break
@@ -695,15 +783,19 @@ def fit_segmentation(segmentation, num_boxes, params):
     fit = params.fitting
     start = time.perf_counter()
     counts = boxes_per_group([len(c) for c in segmentation.clusters], num_boxes)
-    group_results, group_points = [], []
-    for points, count in zip(segmentation.clusters, counts):
+    from saviboxes.segmentation import chromaticity
+    colors = segmentation.cluster_colors or [None] * len(segmentation.clusters)
+    group_results, group_points, group_chroma = [], [], []
+    for points, point_colors, count in zip(segmentation.clusters, colors, counts):
         if count == 0:
             continue
-        result = fit_group(points, count, fit)
+        result = fit_group(points, count, fit, point_colors)
         log.info("Grupo de %d pontos -> %d caixa(s): custo %.4f (%s) %.1f s",
                  len(points), count, result.cost, result.initialization, result.seconds)
         group_results.append(result)
-        group_points.append(voxel_downsample(points, fit.voxel_size))
+        keep = voxel_downsample(points, fit.voxel_size, return_indices=True)
+        group_points.append(points[keep])
+        group_chroma.append(None if result.box_chroma is None else chromaticity(point_colors[keep]))
     if not group_results:
         raise RuntimeError("Não há grupos de pontos para ajustar")
 
@@ -718,7 +810,11 @@ def fit_segmentation(segmentation, num_boxes, params):
         history = [boxes]
         points = np.vstack(group_points)
         point_groups = np.concatenate([np.full(len(p), g) for g, p in enumerate(group_points)])
-        boxes, cost, joint_history = optimize_boxes(points, boxes, fit, point_groups, box_groups)
+        use_color = all(r.box_chroma is not None for r in group_results)
+        point_chroma = np.vstack(group_chroma) if use_color else None
+        box_chroma = np.vstack([r.box_chroma for r in group_results]) if use_color else None
+        boxes, cost, joint_history = optimize_boxes(points, boxes, fit, point_groups, box_groups,
+                                                    point_chroma, box_chroma)
         history += joint_history
         log.info("Ajuste conjunto de %d caixas: custo %.4f", len(boxes), cost)
     else:

@@ -232,7 +232,7 @@ def segment_point_cloud(aggregated_cloud, camera_poses, num_boxes, params):
     # 4. Clustering euclidiano e 5. cor
     clusters = euclidean_clusters(cloud, above, seg)
     color_split = False
-    if len(clusters) < num_boxes:
+    if len(clusters) < num_boxes and seg.use_color:
         clusters, color_split = split_by_color(cloud, clusters, num_boxes, seg)
     log.info("%d grupos (pedidas %d caixas)%s", len(clusters), num_boxes,
              ", separados pela cor" if color_split else "")

@@ -108,6 +108,7 @@ class SegmentationParams:
     min_cluster_points: int = 200                 # grupos mais pequenos são descartados (ruído)
 
     # Separação por cor (Nível 4): só quando há menos grupos do que caixas
+    use_color: bool = True                        # False: só geometria (abordagem (c) do Nível 4)
     color_min_distance: float = 0.08              # distância mínima entre as cores médias (cromaticidade)
     color_min_part_fraction: float = 0.05         # cada parte tem de ter pelo menos esta fração do grupo
 
@@ -154,6 +155,14 @@ class FittingParams:
     top_coverage_band: float = 0.01               # m, pontos a menos disto da altura do topo contam como topo
     min_top_coverage: float = 0.6                 # topo visível com menos pontos do que isto: caixa "fantasma"
     record_history: bool = False                  # guardar a evolução (para a visualização)
+    # Nível 4, abordagem (c): a cor na função objetivo. Resíduo de cada ponto =
+    # √(d_geométrica² + (color_weight · d_cor)²), com d_cor a distância entre a
+    # cromaticidade do ponto e a cor da caixa. color_weight converte cor em metros:
+    # com 0.2, uma diferença de 0.05 de cromaticidade (ruído/sombra) vale 1 cm e a
+    # diferença entre duas caixas de cores distintas (≥ 0.3) vale ≥ 6 cm.
+    use_color: bool = False
+    color_weight: float = 0.2
+    color_init_max_distance: float = 0.03         # estimativa inicial: só pontos com cor inequívoca
 
 
 @dataclass

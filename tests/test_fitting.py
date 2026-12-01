@@ -156,3 +156,30 @@ def test_fit_recovers_boxes(name):
     points = visible_surface(true_boxes, np.random.default_rng(1))
     result = fit_group(points, len(true_boxes), Parameters().fitting)
     assert min(best_iou(result.boxes, true_boxes)) > 0.9, name
+
+
+# ---------------------------------------------------------------------------
+# Cor na função objetivo (Nível 4, abordagem (c))
+# ---------------------------------------------------------------------------
+
+def test_color_term_sends_point_to_box_of_its_color():
+    """Um ponto na face comum a duas caixas encostadas vai para a caixa da sua cor."""
+    from saviboxes.fitting import BoxFittingProblem
+    params = Parameters().fitting
+    boxes = [BoxParams(-0.1, 0, 0, 0, 0.2, 0.2, 0.1), BoxParams(0.1, 0, 0, 0, 0.2, 0.2, 0.1)]
+    point = np.array([[0.0, 0.0, 0.1]])                       # na aresta comum, à mesma distância das duas
+    red, blue = [0.65, 0.18], [0.15, 0.25]
+    problem = BoxFittingProblem(point, boxes, params, point_chroma=np.array([blue]),
+                                box_chroma=np.array([red, blue]))
+    D = problem.distance_matrix(boxes)
+    assert D[1, 0] < D[0, 0]
+
+
+def test_match_colors_gives_each_box_its_dominant_color():
+    from saviboxes.fitting import match_colors
+    boxes = [BoxParams(-0.1, 0, 0, 0, 0.2, 0.2, 0.1), BoxParams(0.1, 0, 0, 0, 0.2, 0.2, 0.1)]
+    points = np.array([[-0.1, 0, 0.1], [-0.15, 0.05, 0.1], [0.1, 0, 0.1], [0.12, -0.05, 0.1]])
+    chroma = np.array([[0.64, 0.19], [0.66, 0.18], [0.15, 0.25], [0.16, 0.26]])
+    centers = np.array([[0.15, 0.25], [0.65, 0.18]])           # ordem trocada de propósito
+    assigned = match_colors(points, chroma, boxes, centers)
+    assert np.allclose(assigned, [[0.65, 0.18], [0.15, 0.25]])
