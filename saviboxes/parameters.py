@@ -8,10 +8,11 @@ Porquê dataclasses?
   - para experimentar outros valores sem mexer no código:
         ./main.py --scene ... --num_boxes 3 --params experiencia.json
     em que o JSON só tem os valores a mudar, por exemplo:
-        {"registration": {"voxel_size": 0.005}}
+        {"fitting": {"loss": "linear", "f_scale": 0.01}}
 
-Os valores das Partes 1-3 são estimativas iniciais e vão ser afinados quando
-cada parte for implementada.
+Os nomes no JSON são os dos campos das dataclasses abaixo; um nome errado dá
+KeyError (ver _apply_overrides). Os valores por omissão são os afinados nas
+cenas de desenvolvimento (ver o README).
 """
 
 import json

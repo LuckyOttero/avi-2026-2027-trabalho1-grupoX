@@ -40,10 +40,12 @@ Robustez
 
 Estimativa inicial (Parte 06, Ex. 6: o resultado depende muito dela)
   Cada grupo da segmentação recebe um número de caixas. Com uma caixa, a
-  estimativa vem do retângulo de área mínima dos pontos (cv2.minAreaRect) e
-  dos percentis de z. Com várias caixas no mesmo grupo (Nível 3), dividem-se
-  os pontos de várias maneiras (k-means em xy, k-means em xyz, cortes ao longo
-  do eixo principal), otimiza-se a partir de cada uma e fica a de menor custo.
+  estimativa vem de um retângulo robusto (área mínima com 98% dos pontos,
+  robust_rectangle) e do pico mais alto do histograma de z (top_height).
+  Com várias caixas no mesmo grupo (Nível 3), dividem-se os pontos de muitas
+  maneiras (planos verticais de corte a vários ângulos e posições, k-means em
+  xy e em xyz), ordenam-se pelo custo sem otimizar, otimizam-se as melhores
+  (com pelo menos uma de cada família) e escolhe-se com choose_result.
 """
 
 import logging
@@ -830,6 +832,11 @@ def merge_histories(histories):
 
 
 def fit_boxes(segmentation, num_boxes, params, initial_boxes=None):
-    """Interface usada pelo pipeline: lista de BoxEstimate (source="optimization")."""
+    """Interface usada pelo pipeline: lista de BoxEstimate (source="optimization").
+
+    `initial_boxes` (as bounding boxes) não é usado: as estimativas iniciais
+    vêm de candidate_initializations, que ignora os pontos extremos. Fica no
+    argumento para o pipeline poder passar as bbox se se quiser experimentar.
+    """
     result = fit_segmentation(segmentation, num_boxes, params)
     return table_boxes_to_estimates(result.boxes, segmentation.T_camera0_table, "optimization")

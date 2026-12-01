@@ -2,7 +2,8 @@
 Encadeamento das etapas do pipeline, com recurso (fallback) em cada uma.
 
     registo -> segmentação -> bounding box (método base)
-                           -> otimização   (método principal; inicializada com as bbox)
+                           -> otimização   (método principal; tem a sua própria estimativa
+                                            inicial, porque a bbox vem alargada pelos extremos)
 
 Regras:
   - cada etapa corre dentro de `_run_stage`, que apanha qualquer exceção;
