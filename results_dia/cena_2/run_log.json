@@ -1,0 +1,36 @@
+{
+  "scene": "/home/lucky/SAVI_26-27/Trabalho1/cenas_dia_apresentacao/cena_2",
+  "num_boxes": 3,
+  "total_seconds": 35.85,
+  "stages": [
+    {
+      "name": "registration",
+      "ok": true,
+      "seconds": 30.104,
+      "error": ""
+    },
+    {
+      "name": "segmentation",
+      "ok": true,
+      "seconds": 4.075,
+      "error": ""
+    },
+    {
+      "name": "bbox",
+      "ok": true,
+      "seconds": 0.177,
+      "error": ""
+    },
+    {
+      "name": "fitting",
+      "ok": true,
+      "seconds": 1.446,
+      "error": ""
+    }
+  ],
+  "box_sources": [
+    "optimization",
+    "optimization",
+    "optimization"
+  ]
+}

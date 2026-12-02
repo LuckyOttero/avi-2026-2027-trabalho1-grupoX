@@ -1,0 +1,37 @@
+[
+  {
+    "scene": "cena_1",
+    "num_boxes": 3,
+    "status": "ok",
+    "seconds": 59.2,
+    "images": "ok"
+  },
+  {
+    "scene": "cena_2",
+    "num_boxes": 3,
+    "status": "ok",
+    "seconds": 36.3,
+    "images": "ok"
+  },
+  {
+    "scene": "cena_3",
+    "num_boxes": 3,
+    "status": "ok",
+    "seconds": 49.6,
+    "images": "ok"
+  },
+  {
+    "scene": "cena_4",
+    "num_boxes": 3,
+    "status": "ok",
+    "seconds": 113.5,
+    "images": "ok"
+  },
+  {
+    "scene": "cena_5",
+    "num_boxes": 4,
+    "status": "ok",
+    "seconds": 62.7,
+    "images": "ok"
+  }
+]
