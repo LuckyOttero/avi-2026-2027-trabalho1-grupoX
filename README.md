@@ -8,7 +8,7 @@ O sistema tem três etapas:
 2. **Segmentação** da nuvem agregada: mesa por RANSAC, referencial da mesa, recorte, clustering euclidiano e, no Nível 4, cor.
 3. **Ajuste** de caixas por mínimos quadrados, com a associação ponto → caixa feita dentro da função objetivo. É comparado com a bounding box.
 
-Os quatro níveis estão resolvidos. A exceção é o caso de caixas iguais e perfeitamente alinhadas (Nível 3), que mostramos ser impossível de resolver só com a geometria.
+Os quatro níveis estão resolvidos. A exceção é o caso de caixas iguais e perfeitamente alinhadas (Nível 3), que mostramos ser impossível de resolver só com a geometria. Um teste de stress com 13 cenas fora do conjunto de desenvolvimento mostra até onde o sistema aguenta (ver "Limitações conhecidas").
 
 ![IoU 3D por cena](docs/iou_por_cena.png)
 
@@ -166,7 +166,7 @@ Código: `saviboxes/segmentation.py`. Parâmetros: `SegmentationParams`. Avalia�
 ### Abordagem
 
 0. **Região de interesse:** as câmaras estão à volta da mesa e a olhar para ela. O ponto mais próximo de todos os eixos óticos (mínimos quadrados) fica a ~2 cm do centro da mesa. Só se usam os pontos numa esfera de 1 m à volta desse ponto, o que tira logo o chão e as paredes. Segue-se o downsampling a 4 mm.
-1. **Plano da mesa:** RANSAC (`segment_plane`). Dos inliers fica o maior grupo do DBSCAN (o tampo), e o plano é reajustado a esse grupo por SVD. A normal é orientada para o lado das câmaras, que estão acima da mesa.
+1. **Plano da mesa:** três planos por RANSAC (`segment_plane`), retirando os inliers de cada um antes do seguinte. De cada plano fica o maior grupo do DBSCAN. Entre os planos com pelo menos 30% dos pontos do maior, o tampo é o mais perto do ponto para onde as câmaras olham, e o plano é reajustado a esse grupo por SVD. A normal é orientada para o lado das câmaras, que estão acima da mesa.
 2. **Referencial da mesa:** origem no centro do tampo, z = normal, x ao longo do lado maior do retângulo de área mínima dos pontos do tampo (`cv2.minAreaRect`). Nas cenas testadas, a origem fica a 0.1–4.5 mm do centro verdadeiro do tampo e o eixo z a ~0.01° da vertical.
 3. **Recorte:** pontos entre 5 mm e 50 cm acima da mesa e dentro dos limites do tampo.
 4. **Clustering euclidiano** (DBSCAN, `eps` = 1.5 cm). Os grupos com menos de 200 pontos são descartados.
@@ -180,7 +180,7 @@ Na level_4, as três caixas estão encostadas, e o clustering euclidiano dá um 
 
 - **Porquê a cromaticidade e não o RGB?** O topo e os lados da mesma caixa têm iluminação diferente: o RGB muda, mas a proporção entre os canais quase não muda. Com o RGB, o k-means podia separar o topo dos lados em vez de separar as caixas.
 - **Porquê dividir pela cor só quando faltam grupos?** O número de caixas é conhecido. Se o clustering euclidiano já dá esse número (Nível 2), não há nada a separar. E a divisão não é forçada: se as cores não forem diferentes, o grupo fica inteiro.
-- **Porque não procurar primeiro o chão, como no Exercício 4 da Parte 08?** A região de interesse já o tira. Dentro dela, o maior plano é o tampo.
+- **Porque não ficar com o maior plano?** Era o que fazíamos, e o teste de stress mostrou que falha. O chão está ~0.8 m abaixo do ponto para onde as câmaras olham e, com a esfera de 1 m, parte dele fica dentro da região de interesse. Quando as caixas tapam muito o tampo, o chão visível é maior do que o tampo. Numa cena com 4 caixas, o RANSAC escolheu o chão em 4 de 6 sementes, e a cena inteira dava IoU 0. Com vários planos e o critério "grande e perto do ponto para onde as câmaras olham", o tampo é escolhido em todas as sementes e em todas as cenas testadas. O chão está a ~0.8 m desse ponto e o tampo a poucos cm. Os topos das caixas também estão perto, mas são pequenos. O teste `test_table_is_found_even_when_the_floor_is_bigger` reproduz o caso.
 
 ### Resultados
 
@@ -215,7 +215,8 @@ Para cada grupo: remoção estatística de outliers, `get_minimal_oriented_bound
   4. **suporte:** a base de uma caixa empilhada tem de assentar no topo da caixa de baixo.
 - **Estimativa inicial:**
   - com uma caixa no grupo, um retângulo robusto (percentis 1–99, e não os extremos) e a altura do topo pelo pico do histograma de z;
-  - com várias caixas no grupo (Nível 3), geram-se centenas de divisões dos pontos: planos verticais de corte (a "junta" entre caixas) a vários ângulos e posições, e k-means em xy e em xyz. As divisões ordenam-se pelo custo **sem** otimizar, que é barato, e otimizam-se as melhores, com pelo menos uma de cada família.
+  - com várias caixas no grupo (Nível 3), geram-se centenas de divisões dos pontos: planos verticais de corte (a "junta" entre caixas) a vários ângulos e posições, e k-means em xy e em xyz. As divisões ordenam-se pelo custo **sem** otimizar, que é barato, e otimizam-se as melhores, com pelo menos uma de cada família;
+  - para as pilhas há uma família própria, **"camadas"**. Os topos visíveis são os picos do histograma de z, mais o ponto mais alto do grupo. Os pontos entre dois topos consecutivos são o topo e os lados de uma só caixa, e o retângulo robusto dessa fatia dá a caixa, com a base no topo de baixo.
 - **Escolha** entre os arranques otimizados:
   - descartam-se as soluções com uma caixa "fantasma" (topo sem pontos);
   - entre custos quase iguais (até 5% ou ~1 mm por ponto), prefere-se a solução sem caixas empilhadas;
@@ -273,6 +274,7 @@ No Nível 3, com as poses verdadeiras, todas as cenas resolúveis ficam entre 0.
 | Caixa "fantasma" (fatia de 2 cm junto a uma face) | explicava os pontos mais afastados de uma face espessa por causa do ruído | `min_dimension` = 5 cm + rejeição de caixas com o topo sem pontos |
 | Estimativas iniciais muito largas | o `cv2.minAreaRect` usa os pontos extremos | retângulo robusto (percentis) |
 | Cenas sem ruído do Nível 3: escolhia a interpretação "empilhada" (IoU 0.42) | sem ruído os custos são quase zero e a tolerância de 5% (relativa) já não apanha empates | tolerâncias com uma parte absoluta ("diferença equivalente a X mm por ponto") |
+| Pilha de 3 caixas (teste de stress): IoU 0.35 | nenhuma estimativa inicial tinha três caixas empilhadas: o k-means e as juntas põem sempre caixas lado a lado | família "camadas" (uma caixa por topo visível): 0.99 com as poses verdadeiras, 0.91 no sistema completo, sem mudar as outras cenas (±0.01) |
 | 9 s por grupo, e sem convergir | 300 avaliações esgotadas (parâmetros em metros e radianos) e jacobiano a recalcular todas as caixas | `x_scale="jac"`, `ftol`/`xtol` = 1e-6, e jacobiano que só recalcula a caixa perturbada |
 
 ### A analisar
@@ -324,6 +326,28 @@ Há três maneiras de usar a cor (`./analysis/color_study.py`):
 
 **Porque é que o pipeline continua a usar (b)?** Sem cores erradas, que é o caso das cenas do simulador, (b) e (c) dão o mesmo resultado (0.99). (c) é mais sensível à aleatoriedade e, num grupo de caixas da mesma cor (Nível 3), o k-means de cores inventaria cores "diferentes" a partir do ruído e da iluminação. Com dados reais, com mais cores erradas, (c) seria a escolha. Pode ser ligada com um ficheiro de parâmetros com `{"fitting": {"use_color": true}}`.
 
+## Limitações conhecidas (teste de stress)
+
+Para ver onde o sistema falha antes do dia da apresentação, gerámos 13 cenas fora do conjunto de desenvolvimento (`scene_configs/stress/`) e corremos o sistema completo como no dia (`--num_boxes_file`). Não houve nenhum crash, e todas as cenas tiveram um `result.json` válido, em 39–73 s.
+
+| Cena | Caixas | IoU 3D | Câmaras (mm / °) | O que mostra |
+|---|---|---|---|---|
+| Nível 3, 4 caixas em grelha 2×2 | 4 | 0.94 | 3.2 / 0.12 | 4 caixas da mesma cor encostadas resolvem-se |
+| Nível 3, 4 caixas em fila | 4 | 0.93 | 3.5 / 0.16 | idem |
+| Pilha de 3 | 3 | 0.91 | 4.4 / 0.16 | resolvida com a família "camadas" (antes 0.35) |
+| Ponte (uma caixa sobre duas) | 3 | 0.43 | 3.4 / 0.12 | os topos das caixas de baixo estão tapados. Com as poses verdadeiras dá 0.94, mas com as estimadas a escolha passa a "tudo na mesa". Caso no limite da informação disponível |
+| Nível 4 com cores parecidas | 3 | 0.74 | 8.5 / 0.23 | a divisão por cor é rejeitada (diferença < `color_min_distance`) e a cena é tratada como Nível 3 |
+| Caixas pequenas (4 cm, 3 cm de altura) | 3 | 0.66 | 2.1 / 0.08 | `min_dimension` = 5 cm obriga-as a crescer. Com 3 cm, estas sobem para 0.89, mas a ponte cai de 0.94 para ~0.40 (aparecem caixas finas), por isso ficou nos 5 cm |
+| Caixa a sair 3 cm da borda | 2 | 0.90 | 6.4 / 0.11 | a parte de fora do tampo perde-se no recorte, com pouco efeito |
+| 4 câmaras (90° entre elas) | 3 | 0.21 | 1310 / 90 | o registo falha: há pouca sobreposição entre câmaras vizinhas |
+| 12 câmaras | 3 | 0.96 | 4.5 / 0.08 | mais câmaras, igual ou melhor |
+| Exposure changes | 3 | 0.33 | 196 / 11.6 | o registo falha: o ICP colorido e o *score* assumem a mesma cor em todas as imagens. Seria preciso a correção fotométrica (extra) |
+| Mesa 1.8 × 1.0 m, câmaras mais longe | 3 | 0.97 | 3.0 / 0.14 | a região de interesse de 1 m chega |
+| Nível 2, 4 caixas rodadas | 4 | 0.84 | 8.0 / 0.22 | o ajuste está certo, mas o registo ficou a 8 mm e as caixas saem ~12 mm maiores (o limite do registo, Parte 1) |
+| Caixa grande (50 × 30 × 40 cm) | 1 | 0.95 | 98 / 5.4 | um par errado foi aceite com *score* 0.197 (limiar 0.18) e a câmara 007 ficou a 0.75 m. O IoU quase não sofre, mas mostra que o limiar não é infalível |
+
+O teste revelou também um erro que nunca tinha aparecido nas cenas de desenvolvimento: a segmentação podia escolher o chão em vez do tampo (Parte 2). Foi corrigido.
+
 ## Dificuldades encontradas
 
 - **Registo em cenas com muitos planos.** O ICP geométrico desliza ao longo do chão, das paredes e do tampo sem que o erro aumente, e o SIFT falha com 45° entre câmaras. Foi preciso o ICP colorido e um critério de escolha com cor (Parte 1).
@@ -332,6 +356,7 @@ Há três maneiras de usar a cor (`./analysis/color_study.py`):
 - **Ambiguidades do Nível 3.** Perceber que a `level_3_aligned` é impossível, e não um erro do código, exigiu o estudo da junta (`seam_scan.py`). Também foi preciso definir regras de desempate (preferir caixas assentes, equilibradas e pouco alongadas).
 - **Cenas sem ruído.** Com custos quase nulos, as tolerâncias relativas deixam de funcionar, e passaram a ter uma parte absoluta.
 - **Tempo de execução.** Houve cenas a demorar 75 s só no registo. A paragem antecipada dos candidatos, o jacobiano por caixa e o `x_scale="jac"` deixaram o registo em ~30 s (15 s sem ruído) e o ajuste em 1–40 s, conforme o nível.
+- **Erros que só aparecem por acaso.** A escolha do chão em vez do tampo dependia da semente do RANSAC, e nas nossas cenas de desenvolvimento nunca aconteceu. Só um teste com cenas novas e várias sementes o mostrou.
 - **Distância entre as poses verdadeiras e as estimadas.** O ajuste chega a 0.99–1.00 com as poses verdadeiras, mas os ~5 mm de erro das câmaras custam ~0.05 de IoU. É o principal limite do sistema. A otimização conjunta das câmaras e das caixas (extra do enunciado) seria o passo seguinte.
 
 ## Interpretações do enunciado
@@ -364,7 +389,7 @@ evaluation/          AVALIAÇÃO
   segmentation_metrics.py  precisão e recall da segmentação
   report.py          tabelas em Markdown
 analysis/            estudos para as questões "A analisar" e figuras do README
-scene_configs/       configurações das cenas extra (empilhadas, três caixas, Nível 4 misto)
+scene_configs/       configurações das cenas extra (empilhadas, três caixas, Nível 4 misto) e do teste de stress
 docs/                imagens do README
 params/              conjuntos de parâmetros (ex.: rapido.json, para testes)
 tests/               testes (avaliação, main, runner, registo, segmentação, ajuste, separação)

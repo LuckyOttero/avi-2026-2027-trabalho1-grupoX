@@ -1,0 +1,21 @@
+{
+ "seed": 23,
+ "boxes": [
+  {
+   "x": 0,
+   "y": 0,
+   "z": 0,
+   "yaw_deg": 15,
+   "length": 0.5,
+   "width": 0.3,
+   "height": 0.4,
+   "color": [
+    0.7,
+    0.53,
+    0.36
+   ]
+  }
+ ],
+ "base": "base.json",
+ "name": "s13_big_box"
+}

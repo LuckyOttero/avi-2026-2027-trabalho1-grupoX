@@ -147,6 +147,9 @@ CASES = {
                 BoxParams(0.1653, 0.0057, 0, math.radians(30), 0.22, 0.16, 0.15)],
     "empilhadas": [BoxParams(0, 0, 0, math.radians(10), 0.32, 0.22, 0.12),
                    BoxParams(0.03, 0.01, 0.12, math.radians(25), 0.18, 0.14, 0.10)],
+    "pilha de 3": [BoxParams(0, 0, 0, math.radians(5), 0.3, 0.22, 0.10),
+                   BoxParams(0.02, 0.01, 0.10, math.radians(20), 0.2, 0.16, 0.08),
+                   BoxParams(0.03, 0, 0.18, math.radians(-10), 0.12, 0.10, 0.07)],
 }
 
 
@@ -156,6 +159,26 @@ def test_fit_recovers_boxes(name):
     points = visible_surface(true_boxes, np.random.default_rng(1))
     result = fit_group(points, len(true_boxes), Parameters().fitting)
     assert min(best_iou(result.boxes, true_boxes)) > 0.9, name
+
+
+def test_layer_candidates_find_one_box_per_top():
+    """Numa pilha, cada topo visível dá uma caixa, com a base no topo de baixo."""
+    from saviboxes.fitting import layer_candidates
+    true_boxes = CASES["pilha de 3"]
+    points = visible_surface(true_boxes, np.random.default_rng(2))
+    (name, boxes), = layer_candidates(points, 3, Parameters().fitting)
+    assert name == "layers"
+    bases = sorted(round(b.z, 2) for b in boxes)
+    assert bases == pytest.approx([0.0, 0.10, 0.18], abs=0.01)
+    assert min(best_iou(boxes, true_boxes)) > 0.7
+
+
+def test_layer_candidates_need_enough_tops():
+    """Duas caixas lado a lado com a mesma altura têm um só topo: não há candidato com 2 camadas."""
+    from saviboxes.fitting import layer_candidates
+    boxes = [BoxParams(-0.1, 0, 0, 0, 0.2, 0.2, 0.15), BoxParams(0.1, 0, 0, 0, 0.2, 0.2, 0.15)]
+    points = visible_surface(boxes, np.random.default_rng(3))
+    assert layer_candidates(points, 2, Parameters().fitting) == []
 
 
 # ---------------------------------------------------------------------------

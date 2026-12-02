@@ -4,10 +4,12 @@ Parte 2 - Segmentação dos objetos sobre a mesa, na nuvem AGREGADA.
   0. Região de interesse: as câmaras estão à volta da mesa e a olhar para ela,
      por isso o ponto mais próximo de todos os eixos óticos fica perto do
      centro da mesa. Só se usam os pontos numa esfera à volta desse ponto. Isto
-     tira o chão e as paredes logo à partida e torna tudo o resto mais rápido.
-  1. Plano da mesa: RANSAC (segment_plane) na região de interesse. Dos inliers,
-     fica o maior grupo do DBSCAN (o tampo; outras superfícies à mesma altura
-     ficam de fora) e o plano é reajustado a esse grupo por mínimos quadrados.
+     tira as paredes e a maior parte do chão e torna tudo o resto mais rápido.
+  1. Plano da mesa: vários planos por RANSAC (segment_plane), retirando os
+     inliers de cada um; de cada plano fica o maior grupo do DBSCAN. Entre os
+     planos grandes, o tampo é o mais perto do ponto para onde as câmaras olham
+     (o chão, ainda parcialmente dentro da esfera, está a ~0.8 m dele). O plano
+     é reajustado ao grupo escolhido por mínimos quadrados.
   2. Referencial da mesa: origem no centro do tampo, z perpendicular à mesa e
      a apontar para as câmaras (para cima), x ao longo do lado maior do tampo
      (retângulo de área mínima dos pontos do tampo, cv2.minAreaRect).
@@ -85,19 +87,43 @@ def fit_plane_least_squares(points):
     return Vt[2], centroid
 
 
-def detect_table(roi_cloud, camera_centers, params):
-    """Plano da mesa -> (pontos do tampo, normal a apontar para as câmaras, ponto do plano)."""
-    seg = params
-    _, inliers = roi_cloud.segment_plane(seg.ransac_distance_threshold, 3, seg.ransac_iterations)
-    plane_cloud = roi_cloud.select_by_index(inliers)
-
-    labels = np.array(plane_cloud.cluster_dbscan(seg.table_cluster_eps, seg.table_cluster_min_points))
-    if labels.max() < 0:
-        raise RuntimeError("Não foi encontrado o tampo da mesa")
+def largest_plane_cluster(cloud, params):
+    """RANSAC de um plano + maior grupo ligado dos inliers. Devolve (pontos do grupo, inliers)."""
+    _, inliers = cloud.segment_plane(params.ransac_distance_threshold, 3, params.ransac_iterations)
+    plane_cloud = cloud.select_by_index(inliers)
+    labels = np.array(plane_cloud.cluster_dbscan(params.table_cluster_eps, params.table_cluster_min_points))
+    if len(labels) == 0 or labels.max() < 0:
+        return np.empty((0, 3)), inliers
     largest = np.bincount(labels[labels >= 0]).argmax()
-    table_points = np.asarray(plane_cloud.points)[labels == largest]
+    return np.asarray(plane_cloud.points)[labels == largest], inliers
 
-    normal, point = fit_plane_least_squares(table_points)
+
+def detect_table(roi_cloud, camera_centers, center, params):
+    """Plano da mesa -> (pontos do tampo, normal a apontar para as câmaras, ponto do plano).
+
+    O maior plano da região de interesse costuma ser o tampo, mas nem sempre: o
+    chão está a ~0.8 m do ponto para onde as câmaras olham, ainda dentro da esfera
+    de 1 m, e quando as caixas tapam muito o tampo o chão visível pode ser maior.
+    Por isso extraem-se vários planos (RANSAC, retirando os inliers de cada um) e
+    escolhe-se, entre os grandes (pelo menos table_min_relative_size do maior),
+    o mais perto do ponto para onde as câmaras olham: o tampo fica a poucos cm
+    dele, o chão a quase 1 m. Os topos das caixas também estão perto, mas são
+    pequenos e não passam o filtro do tamanho.
+    """
+    candidates, remaining = [], roi_cloud
+    for _ in range(params.table_candidate_planes):
+        if len(remaining.points) < 3:
+            break
+        points, inliers = largest_plane_cluster(remaining, params)
+        if len(points) >= 3:
+            normal, point = fit_plane_least_squares(points)
+            candidates.append((points, normal, point))
+        remaining = remaining.select_by_index(inliers, invert=True)
+    if not candidates:
+        raise RuntimeError("Não foi encontrado o tampo da mesa")
+    biggest = max(len(c[0]) for c in candidates)
+    large = [c for c in candidates if len(c[0]) >= params.table_min_relative_size * biggest]
+    table_points, normal, point = min(large, key=lambda c: abs(np.dot(center - c[2], c[1])))
     # As câmaras estão acima da mesa: a normal aponta para o lado delas.
     if np.dot(camera_centers.mean(axis=0) - point, normal) < 0:
         normal = -normal
@@ -220,7 +246,7 @@ def segment_point_cloud(aggregated_cloud, camera_poses, num_boxes, params):
     log.info("Região de interesse: %d pontos (depois do downsampling)", len(cloud.points))
 
     # 1-2. Mesa e referencial da mesa
-    table_points, normal, plane_point = detect_table(cloud, camera_centers, seg)
+    table_points, normal, plane_point = detect_table(cloud, camera_centers, center, seg)
     T_camera0_table, table_size = table_frame(table_points, normal, plane_point)
     log.info("Mesa: %.2f x %.2f m (%d pontos no tampo)", *table_size, len(table_points))
 

@@ -122,3 +122,23 @@ def test_touching_boxes_of_same_color_stay_together():
              (BoxParams(0.1, 0, 0, 0, 0.2, 0.2, 0.15), RED)]
     seg = segment_point_cloud(*synthetic_scene(boxes)[:2], 2, Parameters())
     assert len(seg.cluster_indices) == 1 and not seg.color_split
+
+
+def test_table_is_found_even_when_the_floor_is_bigger():
+    """O chão (0.8 m abaixo) entra na região de interesse; se o chão visível for maior
+    do que o tampo, o maior plano é o chão. Tem de se escolher o tampo na mesma."""
+    gt = load_ground_truth(DATA_DIR / "level_4")
+    table = grid(0.8, 0.6)                                   # tampo pequeno: 0.48 m²
+    floor = np.stack(np.meshgrid(np.arange(-0.6, 0.6, SPACING), np.arange(-0.6, 0.6, SPACING)),
+                     axis=-1).reshape(-1, 2)                 # ~0.9 m² de chão dentro da esfera
+    box_points, box_colors = box_surface(BoxParams(0.05, 0, 0, 0.2, 0.25, 0.2, 0.12), RED)
+    world = np.vstack([np.c_[table, np.zeros(len(table))], np.c_[floor, np.full(len(floor), -0.8)], box_points])
+    colors = np.vstack([np.tile(TABLE_COLOR, (len(table), 1)), np.tile([0.5, 0.4, 0.3], (len(floor), 1)), box_colors])
+    T_camera0_world = invert_transform(gt.T_world_camera0)
+    cloud = o3d.geometry.PointCloud()
+    cloud.points = o3d.utility.Vector3dVector(world @ T_camera0_world[:3, :3].T + T_camera0_world[:3, 3])
+    cloud.colors = o3d.utility.Vector3dVector(colors)
+    seg = segment_point_cloud(cloud, gt.cameras, 1, Parameters())
+    T_world_table = gt.T_world_camera0 @ seg.T_camera0_table
+    assert abs(T_world_table[2, 3]) < 0.01                  # o tampo (z = 0), não o chão (z = -0.8)
+    assert len(seg.cluster_indices) == 1

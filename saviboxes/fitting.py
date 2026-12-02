@@ -478,6 +478,64 @@ def boxes_from_labels(points, labels, num_boxes, params):
     return [box_from_points(p, params) for p in parts]
 
 
+def height_peaks(z, params):
+    """Alturas das camadas horizontais com muitos pontos (os topos visíveis), da mais alta para a mais baixa.
+
+    Mesmo histograma de z que top_height: um topo é um pico (muitos pontos à
+    mesma altura). Bins de pico seguidos juntam-se num só topo, com a altura
+    média pesada pelo número de pontos.
+    """
+    bins = np.arange(z.min(), z.max() + params.top_height_bin, params.top_height_bin)
+    if len(bins) < 3:
+        return []
+    counts, edges = np.histogram(z, bins=bins)
+    centers = (edges[:-1] + edges[1:]) / 2
+    is_peak = counts > params.top_height_peak_factor * np.median(counts[counts > 0])
+    peaks, run = [], []
+    for k in range(len(counts) + 1):
+        if k < len(counts) and is_peak[k]:
+            run.append(k)
+        elif run:
+            peaks.append(float(np.average(centers[run], weights=counts[run])))
+            run = []
+    return sorted(peaks, reverse=True)
+
+
+def layer_candidates(points, num_boxes, params):
+    """Estimativa inicial "em camadas" (caixas empilhadas): cada topo é uma caixa.
+
+    Numa pilha, os topos visíveis das caixas estão a alturas diferentes, e os
+    pontos entre dois topos consecutivos (a "fatia" de z) são o topo e os lados
+    de uma só caixa: a de cima tem lados acima do topo da de baixo, a de baixo
+    abaixo dele. Por isso cada fatia dá o retângulo de uma caixa, com a base no
+    topo seguinte (ou na mesa, para a mais baixa).
+    O topo mais alto é o percentil 99 de z (o ponto mais alto é sempre um topo);
+    os outros são os picos do histograma. Usam-se os num_boxes topos mais altos.
+    Se não houver topos suficientes, não
+    há candidato. Nos casos que não são pilhas, este candidato custa mais do que
+    os outros e perde na escolha (choose_result).
+    """
+    band = params.top_coverage_band
+    # O ponto mais alto do grupo está sempre no topo de uma caixa, mesmo que esse
+    # topo seja pequeno e não chegue a ser um pico do histograma.
+    highest = float(np.percentile(points[:, 2], PERCENTILE_HIGH))
+    tops = [highest] + [h for h in height_peaks(points[:, 2], params) if h < highest - 2 * band]
+    tops = tops[:num_boxes]
+    if len(tops) < num_boxes:
+        return []
+    boxes = []
+    for k, top in enumerate(tops):
+        base = tops[k + 1] if k + 1 < len(tops) else 0.0
+        layer = points[(points[:, 2] > base + band) & (points[:, 2] <= top + band)]
+        if len(layer) < 3:
+            return []
+        cx, cy, yaw, length, width = robust_rectangle(layer[:, :2])
+        boxes.append(BoxParams(float(cx), float(cy), float(base), float(yaw),
+                               max(length, params.min_dimension), max(width, params.min_dimension),
+                               max(top - base, params.min_dimension)))
+    return [("layers", boxes)]
+
+
 def candidate_initializations(points, num_boxes, params):
     """Lista de (nome, [BoxParams]) com todas as estimativas iniciais a considerar.
 
@@ -485,6 +543,7 @@ def candidate_initializations(points, num_boxes, params):
     - 2 caixas: todas as juntas (seam_splits) e k-means.
     - mais caixas: k-means, e "descascar" uma caixa de cada vez com uma junta
       (uma caixa de um lado, as restantes, por k-means, do outro).
+    - 2 ou mais caixas: também "em camadas" (pilhas), uma caixa por topo visível.
     """
     if num_boxes == 1:
         return [("min_area_rect", [box_from_points(points, params)])]
@@ -493,6 +552,7 @@ def candidate_initializations(points, num_boxes, params):
         boxes = boxes_from_labels(points, labels, num_boxes, params)
         if boxes:
             candidates.append((name, boxes))
+    candidates += layer_candidates(points, num_boxes, params)
     coarsening = 1 if num_boxes == 2 else params.multi_box_seam_coarsening
     for name, labels in seam_splits(points, params, coarsening):
         if num_boxes == 2:
@@ -666,7 +726,7 @@ def choose_result(results, points, params):
 
 
 def family_of(name):
-    """Família de uma estimativa inicial: "seam", "kmeans_xy", "kmeans_xyz" ou "min_area_rect"."""
+    """Família de uma estimativa inicial: "seam", "kmeans_xy", "kmeans_xyz", "layers", "color" ou "min_area_rect"."""
     return name.split()[0]
 
 

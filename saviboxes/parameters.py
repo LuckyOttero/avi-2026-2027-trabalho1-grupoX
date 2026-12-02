@@ -97,6 +97,8 @@ class SegmentationParams:
     ransac_iterations: int = 1000
     table_cluster_eps: float = 0.03               # DBSCAN nos inliers: fica o maior grupo (o tampo)
     table_cluster_min_points: int = 10
+    table_candidate_planes: int = 3               # planos extraídos (tampo, chão, topos...) antes de escolher
+    table_min_relative_size: float = 0.3          # só os planos com >= 30% dos pontos do maior podem ser o tampo
 
     # Recorte dos objetos (no referencial da mesa)
     min_height: float = 0.005                     # abaixo disto é a própria mesa (ruído)
