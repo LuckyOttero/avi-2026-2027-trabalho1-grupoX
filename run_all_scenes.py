@@ -3,10 +3,13 @@
 Corre o main.py em todas as cenas de uma pasta (pensado para o dia da apresentação).
 
     ./run_all_scenes.py --scenes_dir <pasta> --num_boxes_file num_boxes.json
+    ./run_all_scenes.py --scenes_dir <pasta> --ask_num_boxes --output_dir results_dia   # dia da apresentação
     ./run_all_scenes.py --scenes_dir <pasta> --num_boxes 3
     ./run_all_scenes.py --scenes_dir <pasta> --num_boxes_from_config --evaluate   # desenvolvimento
 
-Para cada cena escreve results/<nome_da_cena>/result.json (+ run_log.json e main.log).
+Para cada cena escreve results/<nome_da_cena>/result.json (+ run_log.json e main.log)
+e, a partir do result.json guardado, duas imagens (show_result.py): imagens.png
+(fotografias com as caixas projetadas) e vista.png (nuvem de cima e de lado).
 
 Decisões:
   - cada cena corre num SUBPROCESSO, com exatamente o comando do enunciado.
@@ -19,6 +22,9 @@ Decisões:
     para não se descobrir um erro só a meio dos 20 minutos.
 
 Número de caixas por cena (por ordem de prioridade):
+  0. --ask_num_boxes: pergunta no terminal o número de cada cena que ainda não o
+     tenha e grava as respostas no --num_boxes_file (por omissão
+     <output_dir>/num_boxes.json). O número vem do README das cenas do dia;
   1. --num_boxes_file: JSON {"nome_da_cena": N, ...}
   2. --num_boxes_from_config: conta as caixas do config.json da cena. É um DADO
      do problema (o enunciado diz que o número é conhecido), não uma estimativa;
@@ -43,6 +49,9 @@ REPO_DIR = Path(__file__).resolve().parent
 MAIN_SCRIPT = REPO_DIR / "main.py"
 DEFAULT_OUTPUT_DIR = REPO_DIR / "results"
 DEFAULT_TIMEOUT_S = 300
+SHOW_SCRIPT = REPO_DIR / "show_result.py"
+IMAGES_TIMEOUT_S = 120            # as imagens nunca podem atrasar muito o dia
+MAX_ASKED_BOXES = 20
 
 # Bibliotecas de que o pipeline e a avaliação precisam (nome do módulo -> pacote pip).
 REQUIRED_MODULES = {"numpy": "numpy", "scipy": "scipy", "cv2": "opencv-python",
@@ -56,6 +65,10 @@ def parse_args(argv=None):
                         help="onde escrever <cena>/result.json (por omissão: results/ no repo)")
     parser.add_argument("--num_boxes", type=int, default=None, help="número de caixas para todas as cenas")
     parser.add_argument("--num_boxes_file", default=None, help='JSON {"cena": N}')
+    parser.add_argument("--ask_num_boxes", action="store_true",
+                        help="pergunta o número de caixas de cada cena e grava-o no --num_boxes_file")
+    parser.add_argument("--no_images", action="store_true",
+                        help="não gera imagens.png / vista.png de cada cena")
     parser.add_argument("--num_boxes_from_config", action="store_true",
                         help="(desenvolvimento) número de caixas do config.json de cada cena")
     parser.add_argument("--params", default=None, help="JSON de parâmetros, passado ao main.py")
@@ -101,8 +114,38 @@ def find_scenes(scenes_dir, only=None):
     return scenes
 
 
+def ask_number(scene_name):
+    """Pergunta no terminal até receber um inteiro entre 1 e MAX_ASKED_BOXES."""
+    while True:
+        answer = input(f"  Número de caixas da cena {scene_name}: ").strip()
+        if answer.isdigit() and 1 <= int(answer) <= MAX_ASKED_BOXES:
+            return int(answer)
+        print(f"    Escreva um número inteiro entre 1 e {MAX_ASKED_BOXES}.")
+
+
+def ask_num_boxes(scenes, args):
+    """Pergunta o número das cenas que ainda não o têm no ficheiro, e grava o ficheiro.
+
+    Assim o JSON é escrito pelo código (sem erros de formato) e, se for preciso
+    correr outra vez, as respostas já lá estão.
+    """
+    path = Path(args.num_boxes_file or Path(args.output_dir) / "num_boxes.json")
+    known = json.loads(path.read_text()) if path.exists() else {}
+    unknown = [s.name for s in scenes if s.name not in known]
+    if unknown:
+        print("Número de caixas de cada cena (está no README das cenas):")
+        for name in unknown:
+            known[name] = ask_number(name)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(known, indent=2) + "\n")
+        print(f"Gravado em {path}\n")
+    args.num_boxes_file = str(path)
+
+
 def resolve_num_boxes(scenes, args):
     """{nome_da_cena: N}. Termina com erro se faltar o número de alguma cena."""
+    if args.ask_num_boxes:
+        ask_num_boxes(scenes, args)
     from_file = {}
     if args.num_boxes_file:
         with open(args.num_boxes_file) as f:
@@ -170,7 +213,22 @@ def run_scene(scene, num_boxes, args):
         write_emergency_result(scene, num_boxes, result_path)
         status["status"] += " -> recurso do runner"
         status["problems"] = problems
+    if not args.no_images:
+        status["images"] = save_images(scene, result_path, out_dir)
     return status
+
+
+def save_images(scene, result_path, out_dir):
+    """imagens.png e vista.png a partir do result.json guardado. Uma falha aqui não estraga nada."""
+    command = [sys.executable, str(SHOW_SCRIPT), "--scene", str(scene), "--result", str(result_path),
+               "--save_dir", str(out_dir), "--no_window"]
+    with open(out_dir / "images.txt", "w") as log_file:
+        try:
+            completed = subprocess.run(command, stdout=log_file, stderr=subprocess.STDOUT,
+                                       timeout=IMAGES_TIMEOUT_S, cwd=REPO_DIR)
+            return "ok" if completed.returncode == 0 else "falhou (ver images.txt)"
+        except subprocess.TimeoutExpired:
+            return "timeout"
 
 
 def evaluate_if_possible(scene, args):
@@ -225,7 +283,9 @@ def main(argv=None):
         for future in as_completed(futures):
             status = future.result()
             statuses.append(status)
-            print(f"  [{len(statuses)}/{len(scenes)}] {status['scene']}: {status['status']} ({status['seconds']} s)")
+            images = f", imagens: {status['images']}" if "images" in status else ""
+            print(f"  [{len(statuses)}/{len(scenes)}] {status['scene']}: {status['status']} "
+                  f"({status['seconds']} s{images})")
 
     statuses.sort(key=lambda s: s["scene"])
     if args.evaluate:

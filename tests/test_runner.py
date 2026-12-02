@@ -77,3 +77,21 @@ def test_evaluation_error_is_shown_not_swallowed(scenes_dir, tmp_path, monkeypat
     assert "AVISO: a avaliação de level_4 falhou" in capsys.readouterr().out
     # Os resultados continuam lá e válidos.
     assert validate_result_dict(json.loads((out / "level_4" / "result.json").read_text()), 3) == []
+
+
+def test_ask_num_boxes_writes_the_file_and_reuses_it(scenes_dir, tmp_path, monkeypatch):
+    """--ask_num_boxes: pergunta (repetindo se a resposta não for válida), grava o JSON e reutiliza-o."""
+    out = tmp_path / "results"
+    answers = iter(["abc", "0", "2", "3"])          # duas respostas inválidas, depois level_3_rotated, level_4
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(answers))
+    args = run_all_scenes.parse_args(["--scenes_dir", str(scenes_dir), "--output_dir", str(out),
+                                      "--ask_num_boxes"])
+    scenes = run_all_scenes.find_scenes(scenes_dir)
+    assert run_all_scenes.resolve_num_boxes(scenes, args) == {"level_3_rotated": 2, "level_4": 3}
+    assert json.loads((out / "num_boxes.json").read_text()) == {"level_3_rotated": 2, "level_4": 3}
+
+    # Segunda vez: já está tudo no ficheiro, não pergunta nada.
+    monkeypatch.setattr("builtins.input", lambda prompt="": pytest.fail("não devia perguntar"))
+    args = run_all_scenes.parse_args(["--scenes_dir", str(scenes_dir), "--output_dir", str(out),
+                                      "--ask_num_boxes"])
+    assert run_all_scenes.resolve_num_boxes(scenes, args) == {"level_3_rotated": 2, "level_4": 3}

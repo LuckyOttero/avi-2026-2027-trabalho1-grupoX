@@ -85,32 +85,56 @@ SAVI_SCENES_DIR=~/SAVI_26-27/Trabalho1/simulator/scenes python -m pytest -v
 
 # Figuras deste README (docs/*.png)
 ./analysis/make_figures.py --scenes_dir <pasta> [--only registo segmentacao ajuste evolucao iou]
+
+# Ver um resultado guardado (janela 3D) e/ou gravar imagens.png e vista.png
+./show_result.py --scene <cena> --result <result.json> [--save_dir <pasta> --no_window] [--with_gt]
 ```
 
 ## Dia da apresentação
 
-As cenas do dia não têm `ground_truth.json` nem `config.json`, por isso o número de caixas de cada cena vai num ficheiro à parte:
+As 5 cenas são publicadas no repositório da disciplina (`Trabalho1/cenas_dia_apresentacao`), sem `ground_truth.json` nem `config.json`. O número de caixas de cada cena está no README dessa pasta, e o runner pergunta-o e grava-o.
 
 ```bash
-cd ~/projetos/savi/<repositório> && source ../.venv/bin/activate && git pull
+# 1. Buscar as cenas (repositório da disciplina; as cenas NÃO vão para o repositório do grupo)
+cd ~/SAVI_26-27 && git pull
 
-# 1. Número de caixas de cada cena (nome da pasta -> N), ex.: num_boxes_dia.json
-#    {"scene_01": 1, "scene_02": 3, "scene_03": 2}
+# 2. Correr todas as cenas: pergunta o número de caixas de cada uma (README das cenas),
+#    grava results_dia/num_boxes.json, corre o main.py em cada cena e grava as imagens
+cd ~/projetos/savi/<repositório> && source ../.venv/bin/activate
+./run_all_scenes.py --scenes_dir ~/SAVI_26-27/Trabalho1/cenas_dia_apresentacao \
+                    --ask_num_boxes --output_dir results_dia --jobs 2
 
-# 2. Todas as cenas (~25 s por cena com --jobs 2; timeout de 300 s por cena)
-./run_all_scenes.py --scenes_dir <pasta_das_cenas> --num_boxes_file num_boxes_dia.json \
-                    --output_dir results_dia --jobs 2
-
-# 3. Enviar
-git add results_dia num_boxes_dia.json
+# 3. Enviar (só os resultados: result.json, imagens, logs; nunca as cenas)
+git add results_dia
 git commit -m "Resultados das cenas do dia da apresentação"
 git push
+```
+
+Para cada cena fica em `results_dia/<cena>/`:
+
+- `result.json`: o resultado pedido;
+- `imagens.png`: as fotografias das câmaras com as caixas estimadas projetadas por cima. Mostra ao mesmo tempo o registo (as caixas batem certo em todas as câmaras?) e o ajuste;
+- `vista.png`: a nuvem agregada de cima e de lado, com as dimensões de cada caixa;
+- `run_log.json` e `main.log`: o que correu em cada etapa, e o tempo de cada uma.
+
+**Mostrar um resultado sem voltar a correr** (junta as nuvens com as poses guardadas, em segundos):
+
+```bash
+./show_result.py --scene ~/SAVI_26-27/Trabalho1/cenas_dia_apresentacao/<cena> --result results_dia/<cena>/result.json
+./show_result.py --scene <cena_de_desenvolvimento> --result results/<cena>/result.json --with_gt   # com as verdadeiras
+```
+
+**Voltar ao commit registado** (instruções do professor; o ramo principal é o `main`):
+
+```bash
+git stash -u && git fetch && git checkout <commit>     # apresentar a partir daqui ("detached HEAD" é normal)
+git checkout main && git stash pop                       # no fim
 ```
 
 O que garante que há sempre um `result.json` válido:
 
 - **No `main.py`:** escreve primeiro um resultado provisório e vai-o substituindo à medida que cada etapa termina. Se uma etapa falhar, fica com o melhor resultado até aí: o ajuste falha → bounding box; a segmentação falha → caixas por omissão em frente à câmara.
-- **No runner:** corre cada cena num subprocesso com timeout. Se o resultado não existir ou for inválido, escreve um de emergência.
+- **No runner:** corre cada cena num subprocesso com timeout. Se o resultado não existir ou for inválido, escreve um de emergência. Se as imagens falharem, o resultado não é afetado.
 - **Se faltar tempo:** `--params params/rapido.json` reduz o tempo para cerca de metade.
 
 ## Parte 1: Registo
@@ -371,7 +395,8 @@ O teste revelou também um erro que nunca tinha aparecido nas cenas de desenvolv
 ```
 main.py              interface do enunciado; escreve sempre um result.json válido
 evaluate.py          avaliação de um result.json (o único ponto que lê o ground_truth.json)
-run_all_scenes.py    corre o main.py em todas as cenas de uma pasta (subprocesso + timeout)
+run_all_scenes.py    corre o main.py em todas as cenas de uma pasta (subprocesso + timeout) e grava imagens
+show_result.py       mostra um result.json já calculado (janela 3D, imagens.png, vista.png)
 saviboxes/           pipeline de ESTIMAÇÃO (nunca importa evaluation/)
   parameters.py      todos os parâmetros, num só sítio
   scene_io.py        leitura da cena (imagens, intrínsecos, nuvens)
