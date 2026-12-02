@@ -372,6 +372,36 @@ Para ver onde o sistema falha antes do dia da apresentação, gerámos 13 cenas 
 
 O teste revelou também um erro que nunca tinha aparecido nas cenas de desenvolvimento: a segmentação podia escolher o chão em vez do tampo (Parte 2). Foi corrigido.
 
+## Resultados no dia da apresentação
+
+As 5 cenas do professor (`Trabalho1/cenas_dia_apresentacao`, sem ground truth) foram corridas com `./run_all_scenes.py --ask_num_boxes --output_dir results_dia --jobs 2`: 185 s no total, sem nenhuma falha de execução. Não havendo ground truth, a avaliação é visual. Em `results_dia/<cena>/imagens.png` as caixas estimadas estão projetadas em todas as fotografias, e se baterem certo em todas, o registo e o ajuste estão bons.
+
+| Cena | O que se avaliava | Resultado | Porquê |
+|---|---|---|---|
+| cena_1 | registo sem anel (trajetória à mão, sem volta completa) | ❌ falhou | o par 003 ← 004 foi rejeitado (score 0.06: a câmara salta para o lado oposto da mesa) e o fecho 006 ← 000 também (0.10). As câmaras 004–006 ficaram sem ligação e foram deixadas na identidade |
+| cena_2 | segmentação: mesa inclinada e de outro tamanho, caixa pequena junto à borda | ✅ bem | mesa detetada com 1.04 × 0.75 m, sem pressupor normal, altura nem dimensões. A caixa pequena (9 × 9 × 8 cm) não foi cortada nem descartada |
+| cena_3 | ajuste fácil: cubo pequeno, caixa comprida e baixa, 10 imagens | ✅ bem | as 3 caixas batem certo nas 10 imagens (caixa comprida: 41 × 12 × 8 cm) |
+| cena_4 | Nível 3: duas caixas lado a lado de alturas diferentes + uma empilhada | ⚠️ ambígua | a silhueta bate certo em todas as câmaras, mas a interpretação escolhida foi "caixa comprida e baixa com outra por cima" em vez de "duas lado a lado" |
+| cena_5 | Nível 4: 4 cores, duas com a mesma altura encostadas, uma muito baixa, uma empilhada | ✅ bem | a cor separa as 4 caixas. A caixa baixa não desapareceu com a mesa (recorte a 5 mm), mas saiu com 5.0 cm de altura, o mínimo do ajuste: na realidade pode ser mais baixa |
+
+![cena_1](results_dia/cena_1/imagens.png)
+
+**cena_1, porque falhou.** O registo assume que imagens consecutivas se sobrepõem, como num anel à volta da mesa. Com o par 003 ← 004 rejeitado e sem fecho do ciclo, as câmaras 004–006 formaram um grupo separado e ficaram na identidade. O erro maior foi usar na mesma as suas nuvens. Os pontos "fantasma" juntaram duas caixas na segmentação (2 grupos para 3 caixas), e o ajuste dividiu esse grupo como se fosse o Nível 3, daí a caixa de 58 cm. Uma câmara mal registada contamina todas as etapas seguintes. A correção tem dois passos:
+
+1. deixar de fora da nuvem agregada as câmaras que não foi possível registar. Perdem-se vistas, mas as caixas vistas pelas outras câmaras ficam certas;
+2. registar cada câmara desligada contra **todas** as outras e ficar com o par de maior score, em vez de só contra a seguinte. É isto que torna o registo independente da trajetória.
+
+Experimentámos as arestas a dois passos (`skip_one_edges`, já existente): não chegaram, porque os pares 002 ← 004 e 003 ← 005 também não ligaram os dois grupos de câmaras.
+
+Esta cena também pergunta o que acontece nas faces que nenhuma câmara vê:
+
+- **a bounding box** acaba no último ponto visto e fica mais pequena nessa direção;
+- **o ajuste** não tem resíduos nessas faces, mas a extensão continua definida pelas bordas do topo, visto de cima, e pelos resíduos de topo, que obrigam o topo a ter pontos.
+
+![cena_4](results_dia/cena_4/imagens.png)
+
+**cena_4, porque é ambígua.** Duas caixas lado a lado com 10 e 20 cm de altura têm a mesma superfície visível que uma caixa comprida de 10 cm com outra de 10 cm por cima. É o caso "alturas diferentes alinhadas" do Nível 3. Nas nossas cenas resolvíamos o empate preferindo a solução com todas as caixas assentes, mas aqui há sempre uma caixa empilhada (a de cima), por isso essa regra não se aplica. A família "camadas", acrescentada para as pilhas depois do teste de stress, deu a interpretação empilhada com o menor custo. A correção natural é preferir a solução com **menos** caixas empilhadas, e não só "nenhuma empilhada". Não a aplicámos no dia: a cena não tem ground truth e, ao testá-la, a mesma cena deu interpretações diferentes de corrida para corrida, porque depende do RANSAC da segmentação.
+
 ## Dificuldades encontradas
 
 - **Registo em cenas com muitos planos.** O ICP geométrico desliza ao longo do chão, das paredes e do tampo sem que o erro aumente, e o SIFT falha com 45° entre câmaras. Foi preciso o ICP colorido e um critério de escolha com cor (Parte 1).
